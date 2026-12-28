@@ -1,0 +1,34 @@
+import { readFileSync } from "node:fs";
+import { analyzeMarket } from "../src/trading/engine.ts";
+import { coordinateSiloV19 } from "../src/trading/silo-v19.ts";
+
+const raw = readFileSync(0, "utf8");
+const input = JSON.parse(raw);
+const candles = input.timeframes;
+if (!candles?.m5 || !candles?.h1 || !candles?.h4) throw new Error("Missing 5m/1h/4h candles");
+const now = Date.now();
+const engine = analyzeMarket(candles, { accountEquity: 1, riskPercent: 0.5 });
+const silo = coordinateSiloV19({
+  symbol: input.symbol,
+  venue: input.venue || "BINANCE",
+  marketClass: "crypto",
+  marketType: input.marketType,
+  interval: input.interval,
+  now,
+  candles,
+  engine,
+  kronos: input.kronosForecast
+});
+const output = {
+  symbol: input.symbol,
+  venue: input.venue || "BINANCE",
+  marketType: input.marketType,
+  interval: input.interval,
+  generatedAt: new Date(now).toISOString(),
+  engine,
+  silo,
+  provenance: input.provenance,
+  researchOnly: true,
+  executionEnabled: false
+};
+process.stdout.write(JSON.stringify(output));

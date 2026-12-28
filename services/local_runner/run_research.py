@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Self-contained, on-demand Al ver research run. No API server or database."""
+from __future__ import annotations
+import json, os, subprocess, sys, time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+import requests
+import torch
+from huggingface_hub import model_info
+
+ROOT = Path(__file__).resolve().parents[2]
+KRONOS_DIR = Path(os.environ.get("KRONOS_SOURCE_DIR", "/tmp/Al-ver-Kronos"))
+KRONOS_COMMIT = "67b630e67f6a18c9e9be918d9b4337c960db1e9a"
+MODEL_ID = "NeoQuasar/Kronos-small"
+TOKENIZER_ID = "NeoQuasar/Kronos-Tokenizer-base"
+SPOT_URL = "https://api.binance.com/api/v3/klines"
+FUTURES_URL = "https://fapi.binance.com/fapi/v1/klines"
+INTERVAL_MS = {"5m": 300_000, "1h": 3_600_000, "4h": 14_400_000}
+
+def get_candles(symbol: str, interval: str, market_type: str, limit: int = 450):
+    url = FUTURES_URL if market_type == "perpetual" else SPOT_URL
+    response = requests.get(url, params={"symbol": symbol, "interval": interval, "limit": limit}, timeout=30)
+    response.raise_for_status()
+    rows = response.json()
+    now_ms = int(time.time() * 1000)
+    rows = [r for r in rows if int(r[6]) < now_ms]  # discard forming candle
+    if len(rows) < 400:
+        raise RuntimeError(f"Binance returned fewer than 400 completed {interval} candles")
+    return [{"time": int(r[0]), "open": float(r[1]), "high": float(r[2]),
+             "low": float(r[3]), "close": float(r[4]), "volume": float(r[5])}
+            for r in rows[-400:]]
+
+def load_kronos():
+    if not KRONOS_DIR.exists():
+        subprocess.run(["git", "clone", "https://github.com/shiyu-coder/Kronos.git", str(KRONOS_DIR)], check=True)
+    subprocess.run(["git", "-C", str(KRONOS_DIR), "fetch", "--all", "--tags"], check=True)
+    subprocess.run(["git", "-C", str(KRONOS_DIR), "checkout", "--detach", KRONOS_COMMIT], check=True)
+    sys.path.insert(0, str(KRONOS_DIR))
+    from model import Kronos, KronosPredictor, KronosTokenizer
+    # Resolve each public HF model to an immutable commit SHA for this run.
+    model_revision = model_info(MODEL_ID).sha
+    tokenizer_revision = model_info(TOKENIZER_ID).sha
+    tokenizer = KronosTokenizer.from_pretrained(TOKENIZER_ID, revision=tokenizer_revision)
+    model = Kronos.from_pretrained(MODEL_ID, revision=model_revision)
+    device = "cuda:0" if torch.cuda.is_available() else "cpu"
+    predictor = KronosPredictor(model, tokenizer, device=device, max_context=512)
+    return predictor, model_revision, tokenizer_revision, device
+
+def forecast(predictor, history, interval, model_revision, tokenizer_revision):
+    frame = pd.DataFrame(history)
+    x_timestamp = pd.to_datetime(frame.pop("time"), unit="ms", utc=True)
+    frame = frame[["open", "high", "low", "close", "volume"]]
+    step = INTERVAL_MS[interval]
+    future_ms = [history[-1]["time"] + step * n for n in (1, 2, 3)]
+    y_timestamp = pd.to_datetime(future_ms, unit="ms", utc=True)
+    predicted = predictor.predict(df=frame, x_timestamp=x_timestamp, y_timestamp=y_timestamp,
+                                  pred_len=3, T=1.0, top_p=0.9, sample_count=3, verbose=False)
+    rows = predicted.reset_index(drop=True).to_dict(orient="records")
+    if len(rows) != 3:
+        raise RuntimeError("Kronos did not return exactly three candles")
+    out = []
+    for i, row in enumerate(rows):
+        o, h, l, c, v = [float(row[k]) for k in ("open", "high", "low", "close", "volume")]
+        if not all(map(lambda x: x == x and abs(x) != float("inf"), (o,h,l,c,v))) or min(o,h,l,c) <= 0:
+            raise RuntimeError("Kronos returned invalid OHLCV values")
+        out.append({"time": future_ms[i], "open": o, "high": max(h,o,c), "low": min(l,o,c),
+                    "close": c, "volume": max(0.0,v)})
+    return {"model": MODEL_ID, "modelVersion": model_revision,
+            "modelSourceCommit": KRONOS_COMMIT, "tokenizerRevision": tokenizer_revision,
+            "symbol": os.environ["ALVER_SYMBOL"].upper(), "venue": "BINANCE",
+            "marketClass": "crypto", "marketType": os.environ.get("ALVER_MARKET_TYPE","spot"),
+            "interval": interval, "generatedAt": datetime.now(timezone.utc).isoformat(),
+            "inputLastCandleTime": history[-1]["time"], "forecast": out,
+            "warnings": ["Kronos is advisory; forecast is not a guaranteed price path."],
+            "researchOnly": True}
+
+def main():
+    symbol = os.environ.get("ALVER_SYMBOL", "BTCUSDT").upper().replace("/", "")
+    os.environ["ALVER_SYMBOL"] = symbol
+    market_type = os.environ.get("ALVER_MARKET_TYPE", "spot").lower()
+    interval = os.environ.get("ALVER_INTERVAL", "5m").lower()
+    if market_type not in ("spot", "perpetual"): raise ValueError("ALVER_MARKET_TYPE must be spot or perpetual")
+    if interval not in INTERVAL_MS: raise ValueError("ALVER_INTERVAL must be 5m, 1h or 4h")
+    if not symbol.isalnum(): raise ValueError("ALVER_SYMBOL must be a Binance symbol such as BTCUSDT")
+    print(f"Fetching Binance {market_type} candles for {symbol}...")
+    frames = {tf: get_candles(symbol, tf, market_type) for tf in ("5m","1h","4h")}
+    history = frames[interval]
+    print("Loading pinned Kronos source and resolving immutable model revisions...")
+    predictor, model_rev, tokenizer_rev, device = load_kronos()
+    kforecast = forecast(predictor, history, interval, model_rev, tokenizer_rev)
+    payload = {"symbol": symbol, "venue":"BINANCE", "marketType":market_type,
+               "interval":interval, "timeframes":frames, "kronosForecast":kforecast,
+               "provenance":{"marketDataSource":"Binance public "+market_type+" OHLCV",
+                 "kronosSourceCommit":KRONOS_COMMIT,"kronosModelRevision":model_rev,
+                 "kronosTokenizerRevision":tokenizer_rev,"device":device,
+                 "dataFetchedAt":datetime.now(timezone.utc).isoformat()}}
+    cmd = ["npx", "--yes", "tsx", str(ROOT / "scripts/silo_local_runner.ts")]
+    result = subprocess.run(cmd, input=json.dumps(payload), text=True, capture_output=True, cwd=ROOT)
+    if result.returncode:
+        raise RuntimeError("SILO TypeScript runner failed: " + result.stderr[-4000:])
+    output = json.loads(result.stdout)
+    out_dir = Path(os.environ.get("ALVER_OUTPUT_DIR", str(Path.cwd() / "alver_output")))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    json_path = out_dir / f"alver_{symbol}_{interval}_{stamp}.json"
+    csv_path = out_dir / f"alver_{symbol}_{interval}_{stamp}_forecast.csv"
+    json_path.write_text(json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8")
+    pd.DataFrame(kforecast["forecast"]).to_csv(csv_path, index=False)
+    print(json.dumps({"result":output["silo"]["decision"],"score":output["silo"]["score"],
+                      "specialists":len(output["silo"]["specialistAgents"]),
+                      "json":str(json_path),"forecast_csv":str(csv_path),
+                      "researchOnly":True,"executionEnabled":False}, ensure_ascii=False, indent=2))
+
+if __name__ == "__main__":
+    main()

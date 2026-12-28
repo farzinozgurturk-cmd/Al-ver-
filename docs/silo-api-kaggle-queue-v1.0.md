@@ -1,21 +1,32 @@
-# Al ver SILO API + Kaggle queue v1.1
+# Al ver — three-runtime research architecture v1.3
 
-## Data flow
-1. TradingView alert reaches the existing receiver (public-edge authentication remains disabled per request; internal bearer authentication remains mandatory).
-2. Receiver forwards the normalized alert to SILO API.
-3. SILO validates and stores one unique job in PostgreSQL.
-4. Kaggle notebook starts the worker; it claims jobs with a 90-second lease.
-5. Worker fetches closed Binance crypto candles for 5m/1h/4h and calls Kronos for three future candles on the alert timeframe.
-6. Worker posts candles and forecast to SILO API.
-7. SILO API runs the existing `analyzeMarket` and `coordinateSiloV19` pipeline, including all eight specialist agents, then stores the evaluation.
+## Active runtime roles
+1. **GitHub** — source of truth, version history, CI and code review.
+2. **Kaggle** — primary on-demand compute for local Kronos inference and SILO research.
+3. **Google Colab** — secondary/fallback compute using the same scripts and notebooks.
 
-## Runtime responsibilities
-Railway is the intended always-on host for API and PostgreSQL. Kaggle is on-demand compute, not a guaranteed 24/7 host. Colab can run the same worker as fallback. GitHub stores source and audit history.
+Railway remains paused. Do not provision services, databases, domains or paid resources there.
 
-## Implementation boundary
-The API/queue, worker script, Kaggle notebook, Kronos request adapter and SILO coordinator invocation are implemented in source. No hosted endpoints are active until Railway API/PostgreSQL and Kronos are deployed and configured. Forex processing is not enabled; it requires a broker feed and session calendar. Worker result currently uses normalized reference equity 1 for research-only risk geometry, not actual account sizing.
+## Local execution implemented
+`services/local_runner/run_research.py` is the shared Python entry point used by both notebooks. It:
+- downloads 400 completed candles per timeframe (5m, 1h, 4h) from Binance public spot or USD-M perpetual endpoints;
+- excludes the currently forming candle;
+- checks out Kronos source at immutable Git commit `67b630e67f6a18c9e9be918d9b4337c960db1e9a);
+- resolves and records immutable Hugging Face commit SHAs for Kronos-small and Kronos-Tokenizer-base;
+- performs three-candle local Kronos inference;
+- calls `scripts/silo_local_runner.ts`, which imports the existing TypeScript engine and SILO v1.9 coordinator and runs all eight specialist agents;
+- writes a timestamped JSON audit result and forecast CSV to the notebook's local output directory.
 
-## Security / safety
-TradingView-facing authentication remains disabled by user request. Receiver-to-SILO and worker-to-API bearer tokens remain mandatory and separate. Store secrets only in Railway variables and Kaggle Secrets. No broker order route exists.
+No PostgreSQL, hosted SILO API, hosted Kronos endpoint, queue worker, or Railway resource is required for this path. The previous queue/API source is retained but is not called by the local runner.
 
-No Railway service, PostgreSQL database, public domain or paid usage is created by these code changes. Deployment requires explicit user approval because Railway trial credits/billing may be consumed. An end-to-end smoke test is required before configuring the TradingView URL.
+## Supported scope
+Crypto spot and Binance USD-M perpetual only. Forex is blocked until a broker OHLCV feed and session-aware calendar exist. Binance public market data does not require a private API key.
+
+## Operational boundary
+Kaggle and Colab are manually started, temporary notebook sessions. They do not provide continuous 24/7 execution, a stable public API, or a continuously available TradingView webhook receiver. TradingView automated live intake remains inactive. The local runner does not pretend otherwise.
+
+## Safety and audit
+All outputs are research-only and explicitly mark `executionEnabled=false`. The engine uses normalized reference equity 1 solely for risk-gate geometry, not account sizing. No order placement code is invoked. Kronos model and tokenizer commit SHAs, source commit, data source, device and timestamp are written into output provenance.
+
+## Validation
+GitHub Actions runs the existing API tests, Python compilation, notebook JSON validation, and a synthetic local SILO smoke test that verifies eight specialist reports without requiring a database or hosted endpoint.
