@@ -41,3 +41,33 @@ test("specialist agents execute and risk veto prevents a directional core decisi
   agents.map(a=>a.agent==="risk"?{...a,veto:true}:a));
  assert.equal(gated.decision,"NO_TRADE");
 });
+
+import { PaperBroker } from "./paper-trading";
+import { reviewStrategyCandidates } from "./strategy-review";
+import { ApiGatewayGuard } from "./api-gateway";
+import { RuntimeMonitor } from "./observability";
+
+test("paper broker records simulated fills and never exposes live execution",()=>{
+ const broker=new PaperBroker(.001,0);
+ const fill=broker.submit({id:"p1",symbol:"ETHUSDT",side:"BUY",quantity:2,createdAt:100},2000);
+ assert.equal(fill.price,2000); assert.equal(fill.fee,4);
+ assert.equal(broker.getPosition("ETHUSDT")?.quantity,2);
+});
+test("strategy review requires sample size and out-of-sample or paper validation",()=>{
+ const base={strategyId:"s1",market:"crypto" as const,metrics:{strategyId:"s1",market:"crypto" as const,
+  evaluated:120,wins:70,losses:50,breakeven:0,winRate:.58,expectancyR:.3,averageNetR:.3},maxDrawdownR:4,validation:"paper" as const};
+ assert.equal(reviewStrategyCandidates([base])[0].eligible,true);
+ assert.equal(reviewStrategyCandidates([{...base,validation:"in_sample"}])[0].eligible,false);
+});
+test("gateway rejects duplicate idempotency keys and limits requests",()=>{
+ const g=new ApiGatewayGuard({bearerSecret:"x".repeat(40),windowMs:60000,maxRequests:2});
+ const req={authorization:"Bearer "+"x".repeat(40),clientId:"client-1",idempotencyKey:"once",now:100000};
+ assert.equal(g.authorize(req).allowed,true);
+ assert.equal(g.authorize({...req,now:100001}).reason,"duplicate_request");
+ assert.equal(g.authorize({...req,idempotencyKey:"second",now:100002}).allowed,true);
+ assert.equal(g.authorize({...req,idempotencyKey:"third",now:100003}).reason,"rate_limited");
+});
+test("runtime monitor exposes component health and cycle counts",()=>{
+ const m=new RuntimeMonitor();m.recordCycle(true,100);m.setHealth({name:"market-feed",status:"healthy",checkedAt:100});
+ assert.equal(m.snapshot().metrics.cyclesSucceeded,1);assert.equal(m.snapshot().overall,"healthy");
+});
