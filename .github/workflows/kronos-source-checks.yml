@@ -1,0 +1,34 @@
+name: Al ver v1.7 source checks
+
+on:
+  push:
+    paths:
+      - "src/trading/**"
+      - "services/kronos_api/**"
+      - ".github/workflows/kronos-source-checks.yml"
+  pull_request:
+    paths:
+      - "src/trading/**"
+      - "services/kronos_api/**"
+      - ".github/workflows/kronos-source-checks.yml"
+
+jobs:
+  python-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile inference service source
+        run: python -m compileall -q services/kronos_api
+
+  typescript-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Type-check trading modules
+        run: npx --yes --package typescript tsc --noEmit --target ES2022 --module ESNext --moduleResolution node --lib ES2022,DOM src/trading/engine.ts src/trading/kronos.ts src/trading/silo.ts src/trading/forecast-display.ts src/trading/forecast-times.ts
