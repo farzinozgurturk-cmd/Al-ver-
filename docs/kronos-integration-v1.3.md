@@ -1,63 +1,45 @@
-# Kronos integration — Al ver v1.3 foundation
+# Al ver — three-candle Kronos forecast (v1.7)
 
-## Decision
+## Implemented in source
 
-Integrate the official open-source Kronos model as a **secondary, research-only candle forecaster**. Keep the existing deterministic Al ver engine and ChainGPT adapter independent. Kronos must not replace either one and must never trigger an exchange order.
+- FastAPI inference service under services/kronos_api.
+- Kronos-small and matching tokenizer loaded through the upstream Kronos Python API.
+- Upstream source pinned to commit 67b630e67f6a18c9e9be918d9b4337c960db1e9a.
+- Authenticated POST /v1/forecast endpoint.
+- Input contract: 400–512 chronological, completed OHLCV candles and exactly three future candle-open timestamps.
+- Output contract: exactly three OHLCV forecast candles, model provenance, generation timestamp, warnings and researchOnly=true.
+- TypeScript adapter validates symbol, venue, market class/type, interval, input cutoff and exact forecast timestamps.
+- Forecast display contract keeps actual and predicted bars in separate series.
+- Walk-forward script evaluates OHLC MAE and close-direction accuracy without passing future rows into the model.
 
-Official model repository: https://github.com/shiyu-coder/Kronos  
-Paper: https://arxiv.org/abs/2508.02739
+## Why future timestamps are supplied by the caller
 
-## What is committed
+Crypto markets trade continuously. Forex does not: trading sessions, weekends, holidays and daylight-saving changes affect the next candle-open times. The inference service therefore refuses to invent those timestamps. The market/session adapter must supply the next three valid open times for the selected venue and timeframe.
 
-- `src/trading/kronos.ts`: server-side HTTP client for a separately hosted Kronos inference service.
-- Strict input/output validation for OHLCV candles, chronological order, market identity, forecast length and model provenance.
-- HTTPS required except localhost; bearer credentials are supplied at runtime and must remain in server secrets.
-- This is an adapter contract, **not** the Kronos model runtime. Model weights, Python dependencies, hosting, and the service implementation are not included or claimed to be running.
+## Run locally
 
-## Model facts and deployment choice
+From the repository root:
 
-The upstream project provides Kronos-mini, Kronos-small and Kronos-base pretrained checkpoints. The upstream README documents a Python `KronosPredictor` workflow and a maximum context of 512 for small/base; mini uses a 2,048-token tokenizer context. Start deployment evaluation with Kronos-small on CPU/GPU availability and benchmark latency/memory before choosing a production checkpoint. The upstream model is designed for financial K-line OHLCV sequences and outputs forecast K-line sequences; it is not connected to Bitcoin Core or a Bitcoin consensus process.
+    docker build -f services/kronos_api/Dockerfile -t alver-kronos .
+    docker run --env-file services/kronos_api/.env -p 8000:8000 alver-kronos
 
-## Inference service contract
+Set KRONOS_API_KEY in the host secret manager. Configure KRONOS_ENDPOINT and KRONOS_API_KEY only in the Al ver server environment. Do not commit real secrets. First inference downloads model weights from Hugging Face.
 
-The adapter expects a private service endpoint accepting:
+## Backtest
 
-```http
-POST /v1/forecast
-Authorization: Bearer <server-secret>
-Content-Type: application/json
-```
+Prepare a chronological CSV with timestamp, open, high, low, close and volume. Inside the service container, run:
 
-Request fields:
-- `symbol`, `venue`, `marketType` (`spot` or `perpetual`), `interval`
-- `history`: chronological completed OHLCV candles, Unix-millisecond open timestamps
-- `predictionLength`: 1–256
+    python backtest.py /data/BTCUSDT-5m.csv --stride 10 --max-windows 100
 
-Response fields:
-- `model`, `modelVersion`, `generatedAt`
-- echoed `symbol`, `venue`, `marketType`, `interval`
-- `inputLastCandleTime`
-- `forecast`: exactly the requested number of chronological OHLCV candles
+This reports forecast error only. It is not a trading PnL backtest and does not establish profitability. Run multiple symbols, venues, timeframes and market regimes; later add fee/spread/slippage/funding-aware strategy simulation.
 
-The Python service must map these fields to the official `KronosPredictor` inputs (`df`, `x_timestamp`, `y_timestamp`, `pred_len`) and preserve the venue/timeframe identity. Do not mix exchange candles, spot and perpetual data, or incomplete candles.
+## Still pending before live use
 
-## Backtest protocol — required before trusting forecasts
+1. Deploy the container and verify model download, hardware, latency and memory.
+2. Connect real CCXT crypto feed and MT5 read-only Forex bridge.
+3. Generate session-aware future timestamps per instrument/timeframe.
+4. Integrate the chart contract into the Floot UI after exporting its original source.
+5. Run walk-forward evaluation on actual historical data and record metrics.
+6. Paper-trade and compare against naive and existing Al ver baselines.
 
-1. Capture each forecast with generation timestamp and immutable input-candle cutoff **before** future candles exist.
-2. Use chronological walk-forward evaluation; never shuffle time series or leak future data into preprocessing.
-3. Compare Kronos, Al ver v1.1 baseline, ChainGPT where available, and naive baselines on the same venue, symbol, market type, timeframe and evaluation windows.
-4. Evaluate forecast OHLC errors (MAE; percentage error where numerically safe), close-return direction, high/low range coverage, and calibration across repeated forecast samples where supported.
-5. Separately simulate a predeclared trading rule with fees, spread, slippage and perpetual funding. Report expectancy, profit factor, max drawdown, turnover and trade count.
-6. Include out-of-sample and multiple market regimes. Keep a no-trade outcome when forecasts disagree or validation is insufficient.
-7. Do not tune thresholds on the final test period. Record dataset provenance, model/checkpoint version and all configuration values.
-
-## Acceptance gates
-
-- First: reproducible inference and schema tests.
-- Second: historical walk-forward backtest with no look-ahead leakage.
-- Third: paper trading and comparison against the existing baseline.
-- Only after documented improvement and explicit review may Kronos influence a combined research score. It remains advisory; no automatic execution is authorized.
-
-## Current status
-
-The TypeScript adapter and this integration specification are committed. The inference service is not deployed, no live model call has been made, and no accuracy/backtest result is claimed. Floot UI integration is also pending because the original Floot application source has not yet been exported to this repository.
+No orders are sent. Kronos output is probabilistic and sample_count=3 averages generated paths; it is not a calibrated confidence interval or a guarantee of future prices.
