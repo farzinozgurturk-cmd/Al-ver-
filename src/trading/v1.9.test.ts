@@ -71,3 +71,12 @@ test("runtime monitor exposes component health and cycle counts",()=>{
  const m=new RuntimeMonitor();m.recordCycle(true,100);m.setHealth({name:"market-feed",status:"healthy",checkedAt:100});
  assert.equal(m.snapshot().metrics.cyclesSucceeded,1);assert.equal(m.snapshot().overall,"healthy");
 });
+
+import { coordinateSiloV19 } from "./silo-v19";
+test("v1.9 SILO coordinator runs the specialist suite with the core consensus",()=>{
+ const result=coordinateSiloV19({symbol:"XAUUSD",venue:"MT5",marketClass:"forex",marketType:"cfd",interval:"5m",
+  now:999999999,candles:{m5:candles,h1:candles,h4:candles},engine:analysis});
+ assert.equal(result.specialistAgents.length,8);
+ assert.ok(result.specialistAgents.some(a=>a.agent==="fvg"));
+ assert.ok(result.specialistAgents.some(a=>a.agent==="gold"));
+});
