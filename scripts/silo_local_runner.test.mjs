@@ -1,0 +1,19 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+
+const make = (offset=0) => Array.from({length:60},(_,i)=>{
+  const close=100+offset+i*0.08+Math.sin(i/3)*0.15;
+  return {time:1700000000000+i*300000,open:close-0.03,high:close+0.12,low:close-0.12,close,volume:1000+(i%7)*25};
+});
+const payload={symbol:"BTCUSDT",venue:"BINANCE",marketType:"spot",interval:"5m",
+  timeframes:{m5:make(0),h1:make(0),h4:make(0)},provenance:{test:true}};
+const run=spawnSync("npx",["--yes","tsx","scripts/silo_local_runner.ts"],{
+  input:JSON.stringify(payload),encoding:"utf8",timeout:120000
+});
+assert.equal(run.status,0,run.stderr);
+const result=JSON.parse(run.stdout);
+assert.equal(result.researchOnly,true);
+assert.equal(result.executionEnabled,false);
+assert.equal(result.silo.specialistAgents.length,8);
+assert.ok(["LONG","SHORT","NO_TRADE"].includes(result.silo.decision));
+console.log("Local SILO smoke test passed: 8 specialists; research-only; no execution.");
