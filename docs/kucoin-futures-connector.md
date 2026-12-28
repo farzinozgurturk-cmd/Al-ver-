@@ -22,7 +22,7 @@ Add these only to Kaggle Secrets (or Colab Secrets), never to notebooks, source 
 - `KUCOIN_API_PASSPHRASE`
 - Optional: `KUCOIN_API_KEY_VERSION=2`
 
-For the first connection check, create a KuCoin API key with General/read-only permissions only. Do not enable Futures trading permission yet. Do not enable withdrawals or transfers. If the exchange requires IP allowlisting for any permission, do not disable that security control; use a stable, supported egress IP before enabling trading.
+For the first connection check, create a KuCoin API key with General/read-only permissions only. The initial status command calls only the open-positions endpoint, which is documented with General permission. It deliberately does not call the futures account-overview endpoint because that endpoint requires Futures permission, which may also allow order placement. Do not enable Futures permission, withdrawals, or transfers for the first check. If the exchange requires IP allowlisting for any permission, do not disable that security control; use a stable, supported egress IP before enabling trading.
 
 Run:
 ```bash
