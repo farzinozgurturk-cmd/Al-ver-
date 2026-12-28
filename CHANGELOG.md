@@ -1,8 +1,17 @@
-undefined
+## 1.19 — Kaggle worker and SILO v1.9 evaluation pipeline
 
-## 1.17 — Four-part Kaggle + Railway + Colab + Codespaces architecture
-- Defined Kaggle as the primary AI/research compute center, Railway as the intended always-on SILO/API control plane, Colab as secondary/fallback compute, and Codespaces as development/test.
-- Clarified that Kaggle and Colab sessions are temporary and cannot be claimed as guaranteed permanent 24/7 hosts; core SILO remains on Railway and must continue if research workers disconnect.
-- Specified the durable job-queue, worker handoff, provenance, idempotency and fallback workflow.
-- GitHub remains the shared source of truth and audit trail, not a fifth runtime.
-- Documentation only: no Railway deployment, new service, paid usage, Kaggle/Colab session or live integration was started. SILO ingestion API and end-to-end job execution remain pending.
+- Added `services/kaggle_worker/worker.py` and `notebooks/kaggle_silo_worker.ipynb` for queue polling, completed Binance crypto candles (5m/1h/4h), Kronos three-candle inference, and worker completion.
+- Added SILO API integration with `analyzeMarket` and `coordinateSiloV19`; completed jobs now persist core analysis and eight specialist-agent reports.
+- Added Binance spot/perpetual endpoint selection; Forex is explicitly rejected pending broker feed and session-calendar support.
+- Added integration contract test and Python syntax validation in GitHub Actions.
+- Research sizing uses a normalized reference equity of 1, not the user's account balance; no trade execution is implemented.
+- Railway/PostgreSQL and Kronos remain undeployed; no service, database, domain, secret or paid usage was created.
+
+## 1.18 — SILO API and durable Kaggle queue
+
+- Added Node.js 22 SILO API under `services/silo_api/` with PostgreSQL-backed durable job storage.
+- Added authenticated TradingView alert intake, freshness/direction/price validation, idempotent enqueue and research-only tagging.
+- Added lease-based worker claim for Kaggle/Colab, worker-owned completion, job status/result lookup and database health check.
+- Added schema, Dockerfile, service documentation and GitHub Actions checks.
+- Added architecture and deployment-gate documentation. Kaggle polling notebook, Kronos adapter and direct integration into `coordinateSiloV19` remain pending.
+- No Railway deployment, database provisioning, domain, secret or paid resource was created. Deployment awaits explicit user approval.
