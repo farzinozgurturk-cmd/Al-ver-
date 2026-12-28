@@ -1,0 +1,15 @@
+name: SILO API checks
+on:
+  push:
+    branches: ["main","silo-api-kaggle-queue"]
+    paths: ["services/silo_api/**",".github/workflows/silo-api-checks.yml"]
+  pull_request:
+    paths: ["services/silo_api/**",".github/workflows/silo-api-checks.yml"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: cd services/silo_api && npm install --ignore-scripts && npm test
