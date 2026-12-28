@@ -38,7 +38,7 @@ test("backtest uses stop-first conservative handling when stop and target touch 
 test("specialist agents execute and risk veto prevents a directional core decision",()=>{
  const agents=runSpecialistAgents({symbol:"XAUUSD",marketClass:"forex",now:999999999,
   candles:{m5:candles,h1:candles,h4:candles},analysis,news:[]});
- assert.equal(agents.length,9); assert.ok(agents.some(a=>a.agent==="gold"));
+ assert.equal(agents.length,10); assert.ok(agents.some(a=>a.agent==="gold"));
  const gated=applySpecialistSafetyGate({decision:"LONG" as const,warnings:[]},
   agents.map(a=>a.agent==="risk"?{...a,veto:true}:a));
  assert.equal(gated.decision,"NO_TRADE");
