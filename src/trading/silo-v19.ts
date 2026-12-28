@@ -29,8 +29,20 @@ export function coordinateSiloV19(input:SiloV19Input):SiloV19Result {
     candles:input.candles,
     analysis:input.engine,
     news:input.newsEvidence,
-    onchain:input.onchainEvidence
+    onchain:input.onchainEvidence,
+    orderflow:input.orderflowEvidence
   });
-  const gated=applySpecialistSafetyGate(base,specialistAgents);
-  return {...gated,specialistAgents};
+  const evidenceAssessment=evaluateEvidence({now:input.now,symbol:input.symbol,agentReports:specialistAgents,
+    orderflow:input.orderflowEvidence,onchain:input.onchainEvidence,news:input.newsEvidence,
+    kronosGeneratedAt:input.kronos?.generatedAt});
+  const adaptiveFusion=computeAdaptiveFusion(specialistAgents,input.specialistPerformance);
+  let gated=applySpecialistSafetyGate(base,specialistAgents);
+  const warnings=[...gated.warnings,...evidenceAssessment.warnings,...adaptiveFusion.warnings];
+  if (gated.decision!=="NO_TRADE" && evidenceAssessment.passed &&
+      adaptiveFusion.score>=70 && adaptiveFusion.direction!=="FLAT" &&
+      adaptiveFusion.direction!==gated.decision) {
+    gated={...gated,decision:"NO_TRADE",plan:undefined,
+      warnings:[...warnings,"JEV evidence judge and adaptive fusion strongly contradict the base SILO direction; entry vetoed"]};
+  } else gated={...gated,warnings};
+  return {...gated,specialistAgents,evidenceAssessment,adaptiveFusion};
 }
