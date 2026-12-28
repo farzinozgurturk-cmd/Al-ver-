@@ -18,7 +18,8 @@ const silo = coordinateSiloV19({
   candles,
   engine,
   kronos: input.kronosForecast,
-  onchainEvidence: input.onchainEvidence
+  onchainEvidence: input.onchainEvidence,
+  cvdEvidence: input.cvdEvidence
 });
 const output = {
   symbol: input.symbol,
@@ -29,7 +30,8 @@ const output = {
   engine,
   silo,
   provenance: input.provenance,
-  onchainEvidence: input.onchainEvidence ?? { status: "unavailable", provider: "mempool.space", warnings: ["No on-chain payload supplied"] },\n  cvdEvidence: input.cvdEvidence ?? { status: "unavailable", provider: "Binance public aggregate trades", symbol: input.symbol, marketType: input.marketType || "spot", windowTrades: 0, takerBuyQuote: 0, takerSellQuote: 0, deltaQuote: 0, deltaPercent: 0, signal: "BALANCED", observedAt: new Date(now).toISOString() },
+  onchainEvidence: input.onchainEvidence ?? { status: "unavailable", provider: "mempool.space", warnings: ["No on-chain payload supplied"] },
+  cvdEvidence: input.cvdEvidence ?? { status: "unavailable", provider: "Binance public aggregate trades", symbol: input.symbol, marketType: input.marketType || "spot", windowTrades: 0, takerBuyQuote: 0, takerSellQuote: 0, deltaQuote: 0, deltaPercent: 0, signal: "BALANCED", observedAt: new Date(now).toISOString() },
   researchOnly: true,
   executionEnabled: false
 };
