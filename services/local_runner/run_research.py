@@ -85,8 +85,9 @@ def main():
     if interval not in INTERVAL_MS: raise ValueError("ALVER_INTERVAL must be 5m, 1h or 4h")
     if not symbol.isalnum(): raise ValueError("ALVER_SYMBOL must be a Binance symbol such as BTCUSDT")
     print(f"Fetching Binance {market_type} candles for {symbol}...")
-    frames = {tf: get_candles(symbol, tf, market_type) for tf in ("5m","1h","4h")}
-    history = frames[interval]
+    raw_frames = {tf: get_candles(symbol, tf, market_type) for tf in ("5m","1h","4h")}
+    frames = {"m5": raw_frames["5m"], "h1": raw_frames["1h"], "h4": raw_frames["4h"]}
+    history = raw_frames[interval]
     print("Loading pinned Kronos source and resolving immutable model revisions...")
     predictor, model_rev, tokenizer_rev, device = load_kronos()
     kforecast = forecast(predictor, history, interval, model_rev, tokenizer_rev)
@@ -124,10 +125,13 @@ def main():
     csv_path = out_dir / f"alver_{symbol}_{interval}_{stamp}_forecast.csv"
     json_path.write_text(json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8")
     pd.DataFrame(kforecast["forecast"]).to_csv(csv_path, index=False)
-    print(json.dumps({"result":output["silo"]["decision"],"score":output["silo"]["score"],
-                      "specialists":len(output["silo"]["specialistAgents"]),
-                      "json":str(json_path),"forecast_csv":str(csv_path),
-                      "researchOnly":True,"executionEnabled":False}, ensure_ascii=False, indent=2))
+    summary = {"symbol": symbol, "interval": interval, "signal": output["silo"]["decision"],
+               "score": output["silo"]["score"], "confidence": output["silo"]["confidence"],
+               "plan": output["silo"].get("plan"), "specialists": len(output["silo"]["specialistAgents"]),
+               "forecast_3_candles": kforecast["forecast"],
+               "json": str(json_path), "forecast_csv": str(csv_path),
+               "researchOnly": True, "executionEnabled": False}
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
 
 if __name__ == "__main__":
     main()
