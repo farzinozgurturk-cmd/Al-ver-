@@ -64,6 +64,7 @@ class KuCoinConnectorTests(unittest.TestCase):
         with patch.dict(os.environ, {"ALVER_KUCOIN_LIVE_TRADING":"true"}):
             with self.assertRaisesRegex(KuCoinError, "per-order confirmation"):
                 client.place_order({"symbol":"XBTUSDTM","side":"buy","size":1})
+        with patch.dict(os.environ, {"ALVER_KUCOIN_LIVE_TRADING":"false"}):
             with self.assertRaisesRegex(KuCoinError, "set ALVER_KUCOIN_LIVE_TRADING"):
                 client.place_order({"symbol":"XBTUSDTM","side":"buy","size":1}, confirm_live=True)
 
