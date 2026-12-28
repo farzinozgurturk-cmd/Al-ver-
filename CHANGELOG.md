@@ -58,3 +58,10 @@
 - Added an integrated v1.9 SILO coordinator that runs the base consensus and eight specialist agents together; specialist Risk can veto but research agents cannot force a trade.
 - Added dashboard view models and component tests.
 - Merged into main after successful TypeScript checks and component tests (GitHub Actions run 52355507244). Deployment, provider connections, persistent storage and Floot UI integration remain pending.
+
+
+## 1.11 — Kaggle + GratisVPS dual-runtime architecture
+- Added an asynchronous outbound-pull worker contract: GratisVPS remains the lightweight always-on control plane and Kaggle performs ephemeral batch compute only.
+- Defined job leasing, idempotent result submission, provenance/freshness checks, retries, audit, and fallback when Kaggle is unavailable.
+- Documented fail-closed trading safety, provider limitations, deployment sequence and acceptance checks.
+- Architecture documentation only: queue endpoints, worker notebook, provider deployment, replication and live integrations remain pending.
