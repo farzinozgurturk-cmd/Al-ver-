@@ -43,7 +43,7 @@ export function normalizeChainGptForSilo(
   if (context.marketClass !== "crypto" || !context.symbol.trim() || !Number.isFinite(context.now) || context.now <= 0) return [];
   const maxAge = Math.max(10_000, context.maxAgeMs ?? 300_000);
   const target = baseSymbol(context.symbol);
-  const valid = recordsFrom(response).flatMap((r) => {
+  const valid: Array<{ id?: string; timestamp: number; direction: Direction }> = recordsFrom(response).flatMap((r): Array<{ id?: string; timestamp: number; direction: Direction }> => {
     const coin = r.coin && typeof r.coin === "object" ? r.coin.symbol : undefined;
     if (typeof coin !== "string" || baseSymbol(coin) !== target) return [];
     if (typeof r.recordedAt !== "string") return [];
@@ -58,7 +58,7 @@ export function normalizeChainGptForSilo(
   const latestTime = valid[0].timestamp;
   const latest = valid.filter((x) => x.timestamp === latestTime);
   const directions = new Set<Direction>(latest.map((x) => x.direction));
-  const direction = directions.size === 1 ? latest[0].direction : "FLAT";
+  const direction: Direction = directions.size === 1 ? latest[0].direction : "FLAT";
   const observedAt = new Date(latestTime).toISOString();
   return [{
     provider: "chaingpt",
