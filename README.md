@@ -6,7 +6,9 @@ Al ver is a dual-market research and trading-analysis project for **Forex and Cr
 
 - src/trading/engine.ts: deterministic 5m/1h/4h signal engine with EMA/RSI/ATR and risk-plan foundation.
 - src/trading/silo.ts: central deterministic coordinator; weighted specialist consensus and LONG/SHORT/NO_TRADE decisions.
-- src/trading/chaingpt.ts: server-side ChainGPT AI Signal API adapter foundation.
+- src/trading/chaingpt.ts: server-side ChainGPT AI Signal API adapter.
+- src/trading/chaingpt-normalizer.ts: strict fresh-signal and exact-crypto-symbol normalization for SILO.
+- src/trading/chaingpt-silo.ts: server-side fetch → normalize → SILO orchestration; fails closed when ChainGPT is unavailable.
 - src/trading/kronos.ts: server-side adapter for exactly three Kronos forecast candles (400–512 historical bars).
 - services/kronos_api/: FastAPI inference service, pinned upstream Kronos source, container recipe and walk-forward OHLC evaluation script.
 - src/trading/forecast-display.ts: chart-ready separation of observed candles from the three forecast candles.
@@ -15,6 +17,12 @@ Al ver is a dual-market research and trading-analysis project for **Forex and Cr
 - src/trading/market-data.ts: read-only dual-market data boundary; CCXT-compatible crypto feed and authenticated MT5 read-only bridge client; news/calendar provider interfaces.
 - src/trading/learning.ts: separate Forex/Crypto outcome metrics and review gate; no automatic live strategy changes.
 - src/trading/tradingview.ts: validates TradingView webhook alerts as research-only inputs; no order placement.
+
+## ChainGPT to SILO — v1.8
+
+ChainGPT AI Signal records are normalized as low-weight, instrument-level crypto sentiment only. The API does not provide reliable venue/timeframe attribution or calibrated per-signal confidence, so SILO does not treat these records as candle forecasts. Stale, future-dated, conflicting, or non-matching signals are rejected/abstained. Forex is excluded. See `docs/chaingpt-silo-v1.8.md`.
+
+The server-side orchestration source is committed, but the live API call still requires a ChainGPT key in the backend secret manager. It has not yet been connected to the Floot runtime or validated against a live ChainGPT account.
 
 ## Three-candle forecast — v1.7
 
@@ -44,6 +52,7 @@ The repository does not yet contain the original Floot app source. Existing adap
 - 1.5 dual-market Forex/Crypto data and learning foundations
 - 1.6 TradingView alert intake and MT5 deployment guide
 - 1.7 Kronos three-candle inference service and forecast chart contract
+- 1.8 ChainGPT sentiment normalization and SILO orchestration
 
 ## Safety
 
