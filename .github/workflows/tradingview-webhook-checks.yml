@@ -1,0 +1,20 @@
+name: TradingView webhook service checks
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "services/tradingview_webhook/**"
+      - ".github/workflows/tradingview-webhook-checks.yml"
+  pull_request:
+    paths:
+      - "services/tradingview_webhook/**"
+      - ".github/workflows/tradingview-webhook-checks.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test services/tradingview_webhook/server.test.mjs
