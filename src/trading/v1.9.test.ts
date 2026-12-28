@@ -36,7 +36,7 @@ test("backtest uses stop-first conservative handling when stop and target touch 
 test("specialist agents execute and risk veto prevents a directional core decision",()=>{
  const agents=runSpecialistAgents({symbol:"XAUUSD",marketClass:"forex",now:999999999,
   candles:{m5:candles,h1:candles,h4:candles},analysis,news:[]});
- assert.equal(agents.length,9); assert.ok(agents.some(a=>a.agent==="gold"));
+ assert.equal(agents.length,10); assert.ok(agents.some(a=>a.agent==="gold"));
  const gated=applySpecialistSafetyGate({decision:"LONG" as const,warnings:[]},
   agents.map(a=>a.agent==="risk"?{...a,veto:true}:a));
  assert.equal(gated.decision,"NO_TRADE");
@@ -81,12 +81,12 @@ test("v1.9 SILO coordinator runs the specialist suite with the core consensus",(
    recommendedFeesSatVb:{fastest:18,halfHour:12,hour:8,economy:3},tipHeight:800000,
    recentBlocks:[{height:799999,timestamp:999999000,transactionCount:2500,sizeBytes:1000000,medianFeeSatVb:10}],
    limitations:["No exchange-flow attribution"]}});
- assert.equal(result.specialistAgents.length,9);
+ assert.equal(result.specialistAgents.length,10);
  const onchain=result.specialistAgents.find(a=>a.agent==="onchain");
  assert.equal(onchain.status,"active"); assert.equal(onchain.direction,"FLAT");
  assert.ok(result.specialistAgents.some(a=>a.agent==="fvg"));
  assert.ok(result.specialistAgents.some(a=>a.agent==="gold"));
- assert.ok(result.specialistAgents.some(a=>a.agent==="onchain"));
+ assert.ok(result.specialistAgents.some(a=>a.agent==="onchain"));\n assert.ok(result.specialistAgents.some(a=>a.agent==="cvd" && a.status==="insufficient_data"));
 });
 
 test("paper broker resets average entry to the fill price after a position reversal",()=>{
