@@ -36,7 +36,7 @@ test("backtest uses stop-first conservative handling when stop and target touch 
 test("specialist agents execute and risk veto prevents a directional core decision",()=>{
  const agents=runSpecialistAgents({symbol:"XAUUSD",marketClass:"forex",now:999999999,
   candles:{m5:candles,h1:candles,h4:candles},analysis,news:[]});
- assert.equal(agents.length,8); assert.ok(agents.some(a=>a.agent==="gold"));
+ assert.equal(agents.length,9); assert.ok(agents.some(a=>a.agent==="gold"));
  const gated=applySpecialistSafetyGate({decision:"LONG" as const,warnings:[]},
   agents.map(a=>a.agent==="risk"?{...a,veto:true}:a));
  assert.equal(gated.decision,"NO_TRADE");
@@ -76,9 +76,10 @@ import { coordinateSiloV19 } from "./silo-v19";
 test("v1.9 SILO coordinator runs the specialist suite with the core consensus",()=>{
  const result=coordinateSiloV19({symbol:"XAUUSD",venue:"MT5",marketClass:"forex",marketType:"cfd",interval:"5m",
   now:999999999,candles:{m5:candles,h1:candles,h4:candles},engine:analysis});
- assert.equal(result.specialistAgents.length,8);
+ assert.equal(result.specialistAgents.length,9);
  assert.ok(result.specialistAgents.some(a=>a.agent==="fvg"));
  assert.ok(result.specialistAgents.some(a=>a.agent==="gold"));
+ assert.ok(result.specialistAgents.some(a=>a.agent==="onchain"));
 });
 
 test("paper broker resets average entry to the fill price after a position reversal",()=>{
