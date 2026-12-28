@@ -18,9 +18,9 @@
 
 - Added a server-side adapter for ChainGPT's documented AI Signal API.
 - Added filters for chain, sentiment, tags and time range, plus pagination.
-- Capped the default request at 10 signals to limit credit usage.
+- Capped the default request at 10 records to limit credit usage.
 - Added API-key safety rules and documented that credentials must remain server-side.
-- ChainGPT outputs are research-only and cannot directly trigger orders.
+- ChainGPT outputs are research-only and must not trigger order execution.
 - Live API connection, Floot backend integration, and comparative accuracy tests remain pending.
 
 ## 1.3 — Kronos secondary analyst foundation
@@ -30,10 +30,18 @@
 - Documented official model deployment considerations and a leakage-resistant walk-forward backtest protocol.
 - Kronos remains research-only; inference hosting, live calls, backtests, paper trading and Floot UI integration are pending.
 
-
 ## 1.4 — SILO central decision brain foundation
 
 - Added a central coordinator with six specialist roles: trend, momentum, volume, volatility, external intelligence, and risk guardian.
 - Added weighted consensus, freshness/market-identity checks for external opinions, base-engine agreement, risk veto, and auditable LONG/SHORT/NO_TRADE output.
 - Added SILO architecture and safety documentation.
 - No order execution is performed. Floot integration, live feeds, deployed Kronos inference, normalized ChainGPT mapping, unit tests, walk-forward backtests and paper trading remain pending.
+
+## 1.5 — SILO dual-market and learning foundation
+
+- Added a normalized, read-only market-data boundary for Forex (MT5 bridge) and Crypto (CCXT-compatible exchanges).
+- Added crypto OHLCV plus optional order-book, funding-rate and open-interest collection.
+- Added news and economic-calendar provider interfaces.
+- Added a separate Forex/Crypto outcome journal and net-R performance summaries.
+- Added a 100-closed-trade review gate; strategy weights and risk limits are not changed automatically.
+- No exchange orders are placed. MT5 bridge deployment, CCXT runtime configuration, news/calendar provider, persistent journal storage, UI integration, tests, backtests and paper trading remain pending.
