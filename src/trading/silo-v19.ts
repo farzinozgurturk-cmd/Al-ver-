@@ -4,9 +4,9 @@
  * Specialist risk veto can downgrade a trade; no research agent can force entry.
  */
 import { coordinateSilo, type SiloInput, type SiloResult } from "./silo";
-import { runSpecialistAgents, applySpecialistSafetyGate, type AgentReport, type NewsEvidence } from "./specialist-agents";
+import { runSpecialistAgents, applySpecialistSafetyGate, type AgentReport, type NewsEvidence, type OnChainEvidence } from "./specialist-agents";
 
-export interface SiloV19Input extends SiloInput { newsEvidence?: NewsEvidence[]; }
+export interface SiloV19Input extends SiloInput { newsEvidence?: NewsEvidence[]; onchainEvidence?: OnChainEvidence; }
 export interface SiloV19Result extends SiloResult { specialistAgents: AgentReport[]; }
 
 export function coordinateSiloV19(input:SiloV19Input):SiloV19Result {
@@ -17,7 +17,8 @@ export function coordinateSiloV19(input:SiloV19Input):SiloV19Result {
     now:input.now,
     candles:input.candles,
     analysis:input.engine,
-    news:input.newsEvidence
+    news:input.newsEvidence,
+    onchain:input.onchainEvidence
   });
   const gated=applySpecialistSafetyGate(base,specialistAgents);
   return {...gated,specialistAgents};
