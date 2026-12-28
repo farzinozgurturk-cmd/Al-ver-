@@ -75,8 +75,15 @@ test("runtime monitor exposes component health and cycle counts",()=>{
 import { coordinateSiloV19 } from "./silo-v19";
 test("v1.9 SILO coordinator runs the specialist suite with the core consensus",()=>{
  const result=coordinateSiloV19({symbol:"XAUUSD",venue:"MT5",marketClass:"forex",marketType:"cfd",interval:"5m",
-  now:999999999,candles:{m5:candles,h1:candles,h4:candles},engine:analysis});
+  now:999999999,candles:{m5:candles,h1:candles,h4:candles},engine:analysis,
+  onchainEvidence:{provider:"mempool.space",observedAt:new Date(999999999).toISOString(),status:"available",
+   mempool:{transactionCount:42000,virtualSize:12000000,totalFeeRateSatVb:0,feeHistogramBuckets:8},
+   recommendedFeesSatVb:{fastest:18,halfHour:12,hour:8,economy:3},tipHeight:800000,
+   recentBlocks:[{height:799999,timestamp:999999000,transactionCount:2500,sizeBytes:1000000,medianFeeSatVb:10}],
+   limitations:["No exchange-flow attribution"]}});
  assert.equal(result.specialistAgents.length,9);
+ const onchain=result.specialistAgents.find(a=>a.agent==="onchain");
+ assert.equal(onchain.status,"active"); assert.equal(onchain.direction,"FLAT");
  assert.ok(result.specialistAgents.some(a=>a.agent==="fvg"));
  assert.ok(result.specialistAgents.some(a=>a.agent==="gold"));
  assert.ok(result.specialistAgents.some(a=>a.agent==="onchain"));
