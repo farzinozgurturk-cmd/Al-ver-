@@ -6,7 +6,10 @@ const make = (offset=0) => Array.from({length:60},(_,i)=>{
   return {time:1700000000000+i*300000,open:close-0.03,high:close+0.12,low:close-0.12,close,volume:1000+(i%7)*25};
 });
 const payload={symbol:"BTCUSDT",venue:"BINANCE",marketType:"spot",interval:"5m",
-  timeframes:{m5:make(0),h1:make(0),h4:make(0)},provenance:{test:true}};
+  timeframes:{m5:make(0),h1:make(0),h4:make(0)},provenance:{test:true},
+  cvdEvidence:{provider:"Binance public aggregate trades",symbol:"BTCUSDT",marketType:"spot",status:"available",
+    windowTrades:1000,takerBuyQuote:65000,takerSellQuote:35000,deltaQuote:30000,deltaPercent:30,
+    signal:"BUY_PRESSURE",observedAt:new Date().toISOString(),limitations:[]}};
 const run=spawnSync("npx",["--yes","tsx","scripts/silo_local_runner.ts"],{
   input:JSON.stringify(payload),encoding:"utf8",timeout:120000
 });
@@ -14,7 +17,8 @@ assert.equal(run.status,0,run.stderr);
 const result=JSON.parse(run.stdout);
 assert.equal(result.researchOnly,true);
 assert.equal(result.executionEnabled,false);
-assert.equal(result.silo.specialistAgents.length,10);\nassert.ok(result.silo.specialistAgents.some(a=>a.agent==="cvd" && a.direction==="LONG"));
+assert.equal(result.silo.specialistAgents.length,10);
+assert.ok(result.silo.specialistAgents.some(a=>a.agent==="cvd" && a.direction==="LONG"));
 assert.ok(result.silo.specialistAgents.some(a=>a.agent==="onchain" && a.status==="insufficient_data"));
 assert.ok(["LONG","SHORT","NO_TRADE"].includes(result.silo.decision));
 console.log("Local SILO smoke test passed: 10 specialists incl. CVD; research-only; no execution.");
