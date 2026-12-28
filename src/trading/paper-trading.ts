@@ -33,7 +33,7 @@ export class PaperBroker {
     }
     const avg=newQty===0?0:Math.sign(old.quantity)===Math.sign(signed)||old.quantity===0
       ? (Math.abs(old.quantity)*old.averageEntry+order.quantity*price)/(Math.abs(old.quantity)+order.quantity)
-      : Math.abs(newQty)>Math.abs(old.quantity)?price:old.averageEntry;
+      : order.quantity>Math.abs(old.quantity)?price:old.averageEntry;
     this.positions.set(order.symbol,{symbol:order.symbol,quantity:newQty,averageEntry:avg,realizedPnl:realized,fees:old.fees+fee,updatedAt:order.createdAt});
     return fill;
   }
