@@ -35,3 +35,12 @@ Signals are research outputs, not guarantees. Backtest with realistic fees, spre
 - Integration and validation plan: `docs/kronos-integration-v1.3.md`
 - Kronos is a separate, research-only forecaster; it does not replace the deterministic engine or ChainGPT and cannot place orders.
 - The adapter expects a separately hosted Python inference service. That service is not deployed; no live inference or accuracy result is claimed.
+
+
+## SILO central decision brain (v1.4 foundation)
+
+- Coordinator: `src/trading/silo.ts`; architecture: `docs/silo-architecture-v1.4.md`.
+- Six specialist roles: trend, momentum, volume, volatility, external intelligence (Kronos/normalized analyst opinions), and risk guardian.
+- SILO aggregates weighted independent assessments and returns LONG, SHORT, or NO_TRADE. The base engine must agree by default; risk vetoes block entry.
+- This is a deterministic orchestration foundation, not a deployed multi-agent LLM service. It does not execute orders.
+- Live feed, Floot UI/backend integration, schema-validated ChainGPT mapping, Kronos inference hosting, tests, walk-forward backtests and paper trading remain pending.
