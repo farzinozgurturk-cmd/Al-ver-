@@ -65,3 +65,8 @@
 - Defined job leasing, idempotent result submission, provenance/freshness checks, retries, audit, and fallback when Kaggle is unavailable.
 - Documented fail-closed trading safety, provider limitations, deployment sequence and acceptance checks.
 - Architecture documentation only: queue endpoints, worker notebook, provider deployment, replication and live integrations remain pending.
+
+## 1.12 — Kaggle Kronos research notebook and runtime update
+- Added a Kaggle notebook for public BTC/USDT OHLCV retrieval, validation, Kronos three-candle inference and a small chronological walk-forward forecast-error check.
+- Added runtime documentation for Kaggle, Colab and Codespaces; GratisVPS is retired from the current architecture.
+- Notebook scaffold and documentation only: Kaggle execution, GPU availability, model download and inference results remain unverified until the notebook is run in the user's Kaggle account.
