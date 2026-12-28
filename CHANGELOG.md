@@ -35,6 +35,9 @@
 - Added a FastAPI service around the upstream Kronos-small model, with a pinned upstream source commit.
 - Added authenticated inference for exactly three future OHLCV candles using 400–512 completed historical candles.
 - Added session-aware future timestamp input so Forex closures are not fabricated.
+- Added separate Crypto interval scheduling and a Forex broker-session calendar interface.
+- Extended SILO's market identity checks to distinguish Forex CFDs from Crypto spot/perpetual data.
 - Added a chart data contract separating observed candles from forecast candles.
 - Added chronological walk-forward OHLC forecast evaluation.
+- Added Python syntax and TypeScript source-check workflows plus local-secret ignore rules.
 - Service deployment, live market-data wiring, Floot chart integration, actual backtest runs and paper trading remain pending.
