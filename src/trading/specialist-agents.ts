@@ -139,8 +139,9 @@ function onchainAgent(i: SpecialistAgentInput): AgentReport {
     `کارمزد پیشنهادی sat/vB: فوری ${fees.fastest}، نیم‌ساعت ${fees.halfHour}، اقتصادی ${fees.economy}`,
     `میانگین تراکنش ۶ بلوک اخیر: ${d.recentBlocks?.length ? Math.round(d.recentBlocks.reduce((s,b)=>s+b.transactionCount,0)/d.recentBlocks.length) : "نامشخص"}`
   ];
-  return report("onchain", i.now, "FLAT", congestion === "high" ? 70 : congestion === "low" ? 45 : 55, reasons,
-    ["فعالیت و ازدحام شبکه به‌تنهایی جهت قیمت را مشخص نمی‌کند؛ این عامل رأی LONG/SHORT نمی‌دهد", ...(d.limitations ?? [])], "mempool.space read-only network context");
+  return report("onchain", i.now, "FLAT", congestion === "high" ? 70 : congestion === "low" ? 45 : 55,
+    ["منبع: " + d.provider, ...reasons],
+    ["فعالیت و ازدحام شبکه به‌تنهایی جهت قیمت را مشخص نمی‌کند؛ این عامل رأی LONG/SHORT نمی‌دهد", ...(d.limitations ?? [])], "active");
 }
 
 /** Runs every applicable specialist for each evaluation and returns an audit trail. */
