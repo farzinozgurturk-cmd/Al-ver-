@@ -39,7 +39,7 @@ export function updateManagedTrade(trade: ManagedTrade, price: number, now: numb
   const target = trade.targets[trade.nextTarget];
   const targetHit = target !== undefined && (trade.direction === "LONG" ? price >= target : price <= target);
   if (!targetHit) return { trade: { ...trade, updatedAt: now }, events: [] };
-  const fraction = nextTarget === trade.targets.length - 1 ? trade.remainingFraction :
+  const fraction = trade.nextTarget === trade.targets.length - 1 ? trade.remainingFraction :
     Math.min(trade.remainingFraction, Math.max(0, Math.min(1, partialCloseFraction)));
   const reward = Math.abs(target - trade.entry) / risk;
   const remaining = Math.max(0, trade.remainingFraction - fraction);
