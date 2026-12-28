@@ -21,6 +21,7 @@ export interface SpecialistReport {
 }
 export interface NormalizedExternalOpinion {
   provider: "chaingpt" | "other";
+  scope?: "venue_timeframe" | "instrument_sentiment";
   symbol: string;
   venue: string;
   marketClass: "crypto" | "forex";
@@ -128,10 +129,12 @@ function externalSpecialist(input: SiloInput, maxAgeMs: number, maxConfidence: n
   }
   for (const o of input.externalOpinions ?? []) {
     const observed = Date.parse(o.observedAt), expires = Date.parse(o.validUntil);
-    const matches = o.symbol === input.symbol && o.venue === input.venue && o.marketClass === input.marketClass && o.marketType === input.marketType && o.interval === input.interval;
+    const instrumentSentiment = o.provider === "chaingpt" && o.scope === "instrument_sentiment";
+    const matches = o.symbol.toUpperCase() === input.symbol.toUpperCase() && o.marketClass === input.marketClass &&
+      (instrumentSentiment ? input.marketClass === "crypto" : o.venue === input.venue && o.marketType === input.marketType && o.interval === input.interval);
     if (matches && Number.isFinite(observed) && Number.isFinite(expires) && input.now >= observed &&
         input.now <= expires && input.now - observed <= maxAgeMs) {
-      opinions.push({ direction: o.direction, confidence: clamp(o.confidence, 0, maxConfidence),
+      opinions.push({ direction: o.direction, confidence: clamp(o.confidence, 0, o.provider === "chaingpt" ? Math.min(maxConfidence, 55) : maxConfidence),
         source: o.provider + (o.sourceId ? ":" + o.sourceId : "") });
     }
   }
