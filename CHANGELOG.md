@@ -41,3 +41,10 @@
 - Added chronological walk-forward OHLC forecast evaluation.
 - Added Python syntax and TypeScript source-check workflows plus local-secret ignore rules.
 - Service deployment, live market-data wiring, Floot chart integration, actual backtest runs and paper trading remain pending.
+
+## 1.8 — ChainGPT to SILO integration
+- Added strict normalization of fresh ChainGPT AI Signal API records into SILO instrument-sentiment opinions.
+- Restricted ChainGPT opinions to exact crypto base-symbol matches; Forex is excluded because this API is crypto signal intelligence.
+- Added stale/future timestamp rejection, conflict abstention, conservative heuristic confidence and provenance tagging.
+- Updated SILO to accept ChainGPT as instrument-level sentiment without falsely claiming venue or timeframe alignment; Kronos remains the candle-forecast specialist.
+- Added automated normalizer tests and CI type-check coverage. API key, live endpoint access and live/paper validation remain deployment requirements.
