@@ -9,7 +9,8 @@ SILO is the central coordinator above Al ver's deterministic signal engine and i
 3. **Volume** — compares current 5m volume with the previous 20-candle average and checks candle direction.
 4. **Volatility** — checks ATR relative to price and 5m EMA direction.
 5. **External intelligence** — evaluates a validated Kronos forecast and/or normalized external opinions such as ChainGPT. Inputs must match symbol, venue, market type and interval and be fresh.
-6. **Risk guardian** — vetoes missing or malformed entry/stop/target plans and checks directional geometry.\n7. **Bitcoin On-Chain Intelligence** — reports mempool transaction count/virtual size, fee estimates and recent block activity from a read-only public source. It abstains from LONG/SHORT because network congestion alone does not establish price direction; it does not identify exchange inflows/outflows.
+6. **Risk guardian** — vetoes missing or malformed entry/stop/target plans and checks directional geometry.
+7. **Bitcoin On-Chain Intelligence** — reports mempool transaction count/virtual size, fee estimates and recent block activity from a read-only public source. It abstains from LONG/SHORT because network congestion alone does not establish price direction; it does not identify exchange inflows/outflows.
 
 The SILO coordinator is the central coordinating function: it aggregates weighted votes, detects disagreement, checks base-engine agreement, and emits the final decision.
 
