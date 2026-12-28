@@ -31,4 +31,4 @@ jobs:
         with:
           node-version: "22"
       - name: Type-check trading modules
-        run: npx --yes --package typescript tsc --noEmit --target ES2022 --module ESNext --moduleResolution node --lib ES2022,DOM src/trading/engine.ts src/trading/kronos.ts src/trading/silo.ts src/trading/forecast-display.ts src/trading/forecast-times.ts
+        run: npx --yes --package typescript tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM src/trading/engine.ts src/trading/kronos.ts src/trading/silo.ts src/trading/forecast-display.ts src/trading/forecast-times.ts
