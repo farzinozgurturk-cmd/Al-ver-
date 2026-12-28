@@ -1,10 +1,24 @@
-name: SILO API checks
+name: SILO API and local runtime checks
 on:
   push:
     branches: ["main","three-runtime-no-railway"]
-    paths: ["services/silo_api/**","services/kaggle_worker/**","notebooks/kaggle_silo_worker.ipynb","notebooks/colab_silo_research.ipynb",".github/workflows/silo-api-checks.yml"]
+    paths:
+      - "services/silo_api/**"
+      - "services/kaggle_worker/**"
+      - "services/local_runner/**"
+      - "scripts/silo_local_runner*"
+      - "notebooks/kaggle_silo_worker.ipynb"
+      - "notebooks/colab_silo_research.ipynb"
+      - ".github/workflows/silo-api-checks.yml"
   pull_request:
-    paths: ["services/silo_api/**","services/kaggle_worker/**","notebooks/kaggle_silo_worker.ipynb","notebooks/colab_silo_research.ipynb",".github/workflows/silo-api-checks.yml"]
+    paths:
+      - "services/silo_api/**"
+      - "services/kaggle_worker/**"
+      - "services/local_runner/**"
+      - "scripts/silo_local_runner*"
+      - "notebooks/kaggle_silo_worker.ipynb"
+      - "notebooks/colab_silo_research.ipynb"
+      - ".github/workflows/silo-api-checks.yml"
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -14,9 +28,16 @@ jobs:
         with:
           node-version: "22"
       - run: cd services/silo_api && npm install --ignore-scripts && npm test
+      - name: Smoke-test local SILO runner (no database/API)
+        run: npx --yes tsx scripts/silo_local_runner.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: python -m py_compile services/kaggle_worker/worker.py
-      - name: Validate Colab notebook JSON
-        run: python -c "import json; json.load(open('notebooks/colab_silo_research.ipynb'))"
+      - name: Compile Python runners
+        run: |
+          python -m py_compile services/kaggle_worker/worker.py
+          python -m py_compile services/local_runner/run_research.py
+      - name: Validate Kaggle and Colab notebooks
+        run: |
+          python -c "import json; json.load(open('notebooks/kaggle_silo_worker.ipynb'))"
+          python -c "import json; json.load(open('notebooks/colab_silo_research.ipynb'))"
