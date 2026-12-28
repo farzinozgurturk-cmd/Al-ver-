@@ -1,26 +1,29 @@
 # Al ver
 
-Al ver is a separate project for design and trading workflows.
+Al ver is a separate project for market analysis and trading workflows.
 
-## Project source
+## Current implementation
 
-The working project currently exists in Floot:
+- A standalone TypeScript signal engine is committed at `src/trading/engine.ts`.
+- It analyzes 5m, 1h and 4h candles, combines EMA/RSI/ATR/relative-volume rules, scores setups, and creates ATR-based risk plans.
+- Design and integration requirements: `docs/signal-engine-v1.1.md`.
+- The engine is deterministic and explainable. It does not place orders.
+
+## Existing application
+
+The working application remains in Floot:
 - Floot project ID: `deab792b-23f1-4f8b-aefd-db627c8c5613`
-- A live preview was previously created in Floot.
-- The original source files have not yet been exported into this repository.
-
-This repository currently records the project identity and version history convention. It does **not** yet contain the application's source code. No placeholder implementation is presented as working code.
+- Its original application source has not yet been exported into this repository.
+- The standalone engine in this repository has not yet been integrated into the Floot UI or connected to live market-data feeds.
 
 ## Versioning
 
-Use the following sequence for project snapshots and releases:
+- `1.0` — initial repository baseline
+- `1.1` — standalone multi-timeframe signal engine foundation
+- `1.2` — next integration milestone: live data adapters, instrument metadata, tests/backtesting and Floot UI integration
 
-- `1.0` — initial baseline
-- `1.1` — first update after the baseline
-- `1.2` — second update after the baseline
+Preserve earlier versions in Git history and keep the changelog aligned with implemented changes.
 
-Each release should be committed with a matching changelog entry. Preserve earlier versions in Git history; do not overwrite or erase them.
+## Safety
 
-## Source of truth
-
-Until the Floot source is exported, the existing Floot project remains the source of truth for the application.
+Signals are research outputs, not guarantees. Backtest with realistic fees, spread, slippage and funding, then paper-trade before considering live execution. Never use raw positionUnits as a broker lot size until contract specifications are applied.
