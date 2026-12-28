@@ -22,3 +22,10 @@
 - Added API-key safety rules and documented that credentials must remain server-side.
 - ChainGPT outputs are research-only and cannot directly trigger orders.
 - Live API connection, Floot backend integration, and comparative accuracy tests remain pending.
+
+## 1.3 — Kronos secondary analyst foundation
+
+- Added a server-side TypeScript adapter contract for a separately hosted Kronos inference service.
+- Added strict OHLCV validation, venue/market identity checks, forecast integrity checks and server-secret handling.
+- Documented official model deployment considerations and a leakage-resistant walk-forward backtest protocol.
+- Kronos remains research-only; inference hosting, live calls, backtests, paper trading and Floot UI integration are pending.
