@@ -20,7 +20,7 @@ export function normalizeAlert(v,now=Date.now()){
  if(!Number.isFinite(fired)||fired>now+30000||now-fired>300000)throw Error("stale_or_invalid_timestamp");
  return {source,externalId,payload:{...v,provider:source,symbol,timeframe,direction,close,firedAt:new Date(fired).toISOString(),receivedAt:now,researchOnly:true}};
 }
-function evaluateResearchResult(jobPayload,result,nowMs) {
+export function evaluateResearchResult(jobPayload,result,nowMs) {
  const tf=result.timeframes;
  if(!tf || !Array.isArray(tf.m5) || !Array.isArray(tf.h1) || !Array.isArray(tf.h4)) throw Error("worker_result_missing_timeframes");
  const marketClass=result.marketClass, marketType=result.marketType;
