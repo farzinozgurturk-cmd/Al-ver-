@@ -20,10 +20,18 @@ The working application remains in Floot:
 
 - `1.0` — initial repository baseline
 - `1.1` — standalone multi-timeframe signal engine foundation
-- `1.2` — next integration milestone: live data adapters, instrument metadata, tests/backtesting and Floot UI integration
+- `1.2` — ChainGPT secondary analyst adapter foundation
+- `1.3` — Kronos secondary analyst adapter contract and backtest protocol
 
 Preserve earlier versions in Git history and keep the changelog aligned with implemented changes.
 
 ## Safety
 
 Signals are research outputs, not guarantees. Backtest with realistic fees, spread, slippage and funding, then paper-trade before considering live execution. Never use raw positionUnits as a broker lot size until contract specifications are applied.
+
+## Secondary analyst: Kronos (v1.3 foundation)
+
+- Adapter: `src/trading/kronos.ts`
+- Integration and validation plan: `docs/kronos-integration-v1.3.md`
+- Kronos is a separate, research-only forecaster; it does not replace the deterministic engine or ChainGPT and cannot place orders.
+- The adapter expects a separately hosted Python inference service. That service is not deployed; no live inference or accuracy result is claimed.
