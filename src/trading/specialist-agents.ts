@@ -37,7 +37,17 @@ export interface OnChainEvidence {
   warnings?: string[];
 }
 
-export interface OrderFlowEvidence {\n  provider: string; observedAt: string; status: "available" | "partial" | "unavailable";\n  cvd?: { windowTrades: number; takerBuyQuote: number; takerSellQuote: number; deltaQuote: number; deltaPercent: number } | null;\n  orderBook?: { bidNotional: number; askNotional: number; imbalancePercent: number; levels: number } | null;\n  funding?: { rate: number; fundingTime: number } | null;\n  openInterest?: { contracts: number; time: number } | null;\n  liquidations?: { buySideNotional: number; sellSideNotional: number; records: number } | null;\n  limitations?: string[]; warnings?: string[];\n}\n\nexport interface SpecialistAgentInput {
+export interface OrderFlowEvidence {
+  provider: string; observedAt: string; status: "available" | "partial" | "unavailable";
+  cvd?: { windowTrades: number; takerBuyQuote: number; takerSellQuote: number; deltaQuote: number; deltaPercent: number } | null;
+  orderBook?: { bidNotional: number; askNotional: number; imbalancePercent: number; levels: number } | null;
+  funding?: { rate: number; fundingTime: number } | null;
+  openInterest?: { contracts: number; time: number } | null;
+  liquidations?: { buySideNotional: number; sellSideNotional: number; records: number } | null;
+  limitations?: string[]; warnings?: string[];
+}
+
+export interface SpecialistAgentInput {
   symbol: string;
   marketClass: "forex" | "crypto";
   now: number;
@@ -45,6 +55,7 @@ export interface OrderFlowEvidence {\n  provider: string; observedAt: string; st
   analysis: Analysis;
   news?: NewsEvidence[];
   onchain?: OnChainEvidence;
+  orderflow?: OrderFlowEvidence;
 }
 
 const report = (agent: SpecialistAgentId, now: number, direction: Direction, score: number,
