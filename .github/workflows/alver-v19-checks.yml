@@ -4,6 +4,8 @@ on:
     branches: ["main", "v1.9-completion"]
     paths:
       - "src/trading/**"
+      - "scripts/silo_local_runner*"
+      - "services/local_runner/**"
       - ".github/workflows/alver-v19-checks.yml"
   pull_request:
     paths:
