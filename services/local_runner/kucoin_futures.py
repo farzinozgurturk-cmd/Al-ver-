@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""KuCoin Classic Futures connector for Al ver.
+
+Default behavior is read-only. No withdrawal/transfer methods exist. Live orders
+require both an explicit call-site confirmation and ALVER_KUCOIN_LIVE_TRADING=true.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import sys
+import time
+import uuid
+from typing import Any
+from urllib.parse import urlencode
+
+import requests
+
+BASE_URL = "https://api-futures.kucoin.com"
+KEY_VERSION = "2"
+
+
+class KuCoinError(RuntimeError):
+    pass
+
+
+class KuCoinFuturesClient:
+    def __init__(self, api_key: str | None = None, api_secret: str | None = None,
+                 api_passphrase: str | None = None, *, session: Any = None,
+                 timeout: int = 15):
+        self.api_key = api_key if api_key is not None else os.getenv("KUCOIN_API_KEY", "")
+        self.api_secret = api_secret if api_secret is not None else os.getenv("KUCOIN_API_SECRET", "")
+        self.api_passphrase = api_passphrase if api_passphrase is not None else os.getenv("KUCOIN_API_PASSPHRASE", "")
+        self.key_version = os.getenv("KUCOIN_API_KEY_VERSION", KEY_VERSION)
+        self.session = session or requests.Session()
+        self.timeout = timeout
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.api_key and self.api_secret and self.api_passphrase)
+
+    def _headers(self, method: str, endpoint: str, body: str = "") -> dict[str, str]:
+        if not self.configured:
+            raise KuCoinError("Missing KUCOIN_API_KEY, KUCOIN_API_SECRET, or KUCOIN_API_PASSPHRASE")
+        timestamp = str(int(time.time() * 1000))
+        prehash = timestamp + method.upper() + endpoint + body
+        signature = base64.b64encode(
+            hmac.new(self.api_secret.encode(), prehash.encode(), hashlib.sha256).digest()
+        ).decode()
+        if self.key_version == "2":
+            passphrase = base64.b64encode(
+                hmac.new(self.api_secret.encode(), self.api_passphrase.encode(), hashlib.sha256).digest()
+            ).decode()
+        elif self.key_version == "1":
+            passphrase = self.api_passphrase
+        else:
+            raise KuCoinError("KUCOIN_API_KEY_VERSION must be 1 or 2")
+        return {
+            "KC-API-KEY": self.api_key,
+            "KC-API-SIGN": signature,
+            "KC-API-TIMESTAMP": timestamp,
+            "KC-API-PASSPHRASE": passphrase,
+            "KC-API-KEY-VERSION": self.key_version,
+            "Content-Type": "application/json",
+        }
+
+    def _request(self, method: str, path: str, *, params: dict | None = None,
+                 payload: dict | None = None) -> dict:
+        query = urlencode(sorted((params or {}).items()))
+        endpoint = path + (("?" + query) if query else "")
+        body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False) if payload is not None else ""
+        headers = self._headers(method, endpoint, body)
+        response = self.session.request(
+            method.upper(), BASE_URL + endpoint, headers=headers,
+            data=body if body else None, timeout=self.timeout,
+        )
+        response.raise_for_status()
+        result = response.json()
+        if not isinstance(result, dict) or result.get("code") != "200000":
+            raise KuCoinError("KuCoin API returned an unsuccessful response")
+        return result.get("data", {})
+
+    def account_overview(self, currency: str = "USDT") -> dict:
+        return self._request("GET", "/api/v1/account-overview", params={"currency": currency})
+
+    def positions(self, currency: str = "USDT") -> list[dict]:
+        data = self._request("GET", "/api/v1/positions", params={"currency": currency})
+        if not isinstance(data, list):
+            raise KuCoinError("Unexpected KuCoin positions response")
+        return data
+
+    @staticmethod
+    def validate_order(order: dict) -> dict:
+        if not isinstance(order, dict):
+            raise ValueError("Order must be a JSON object")
+        symbol = str(order.get("symbol", "")).upper()
+        if not re.fullmatch(r"[A-Z0-9]{3,30}", symbol):
+            raise ValueError("Invalid KuCoin futures contract symbol")
+        side = str(order.get("side", "")).lower()
+        if side not in ("buy", "sell"):
+            raise ValueError("side must be buy or sell")
+        order_type = str(order.get("type", "market")).lower()
+        if order_type not in ("market", "limit"):
+            raise ValueError("type must be market or limit")
+        try:
+            size = int(order.get("size", 0))
+        except (TypeError, ValueError):
+            raise ValueError("size must be a positive integer contract count")
+        if size <= 0 or str(size) != str(order.get("size")):
+            raise ValueError("size must be a positive integer contract count")
+        clean = {
+            "clientOid": str(order.get("clientOid") or uuid.uuid4().hex),
+            "symbol": symbol,
+            "marginMode": str(order.get("marginMode", "ISOLATED")).upper(),
+            "positionSide": str(order.get("positionSide", "BOTH")).upper(),
+            "side": side,
+            "type": order_type,
+            "size": size,
+            "reduceOnly": bool(order.get("reduceOnly", False)),
+        }
+        if clean["marginMode"] not in ("ISOLATED", "CROSS"):
+            raise ValueError("marginMode must be ISOLATED or CROSS")
+        if clean["positionSide"] not in ("BOTH", "LONG", "SHORT"):
+            raise ValueError("positionSide must be BOTH, LONG, or SHORT")
+        if order_type == "limit":
+            try:
+                price = float(order.get("price", 0))
+            except (TypeError, ValueError):
+                price = 0
+            if price <= 0:
+                raise ValueError("A positive price is required for limit orders")
+            clean["price"] = str(order["price"])
+            clean["timeInForce"] = str(order.get("timeInForce", "GTC")).upper()
+            if clean["timeInForce"] not in ("GTC", "IOC", "FOK"):
+                raise ValueError("timeInForce must be GTC, IOC, or FOK")
+        if order.get("leverage") is not None:
+            leverage = int(order["leverage"])
+            if not 1 <= leverage <= 100:
+                raise ValueError("leverage must be between 1 and 100; actual contract limits may be lower")
+            clean["leverage"] = leverage
+        return clean
+
+    def test_order(self, order: dict) -> dict:
+        """KuCoin validates the order but does not send it to the matching engine."""
+        clean = self.validate_order(order)
+        return self._request("POST", "/api/v1/orders/test", payload=clean)
+
+    def place_order(self, order: dict, *, confirm_live: bool = False) -> dict:
+        """Live execution is deliberately double-gated and never called by research runner."""
+        if not confirm_live:
+            raise KuCoinError("Live order blocked: explicit per-order confirmation is required")
+        if os.getenv("ALVER_KUCOIN_LIVE_TRADING", "").lower() != "true":
+            raise KuCoinError("Live order blocked: set ALVER_KUCOIN_LIVE_TRADING=true only after approval")
+        clean = self.validate_order(order)
+        return self._request("POST", "/api/v1/orders", payload=clean)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Al ver KuCoin Futures connection check (read-only)")
+    parser.add_argument("command", choices=("status",))
+    parser.add_argument("--currency", default="USDT")
+    args = parser.parse_args()
+    client = KuCoinFuturesClient()
+    if not client.configured:
+        print(json.dumps({"connected": False, "reason": "KuCoin API secrets are not configured"}))
+        return 2
+    # General permission is sufficient for the initial read-only positions check.
+    # Account overview is intentionally not called because KuCoin documents it
+    # under Futures permission, which may also enable order placement.
+    positions = client.positions(args.currency)
+    # Never print credentials or raw authentication headers.
+    print(json.dumps({
+        "connected": True,
+        "exchange": "KuCoin",
+        "market": "Classic Futures",
+        "currency": args.currency,
+        "accountOverview": "not requested (requires Futures permission)",
+        "openPositions": positions,
+        "liveOrdersEnabled": os.getenv("ALVER_KUCOIN_LIVE_TRADING", "").lower() == "true",
+        "withdrawalsSupported": False,
+        "mode": "read-only connection check",
+    }, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (KuCoinError, requests.RequestException, ValueError) as exc:
+        print(json.dumps({"connected": False, "error": str(exc)}), file=sys.stderr)
+        raise SystemExit(1)
