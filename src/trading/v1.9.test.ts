@@ -86,7 +86,8 @@ test("v1.9 SILO coordinator runs the specialist suite with the core consensus",(
  assert.equal(onchain.status,"active"); assert.equal(onchain.direction,"FLAT");
  assert.ok(result.specialistAgents.some(a=>a.agent==="fvg"));
  assert.ok(result.specialistAgents.some(a=>a.agent==="gold"));
- assert.ok(result.specialistAgents.some(a=>a.agent==="onchain"));\n assert.ok(result.specialistAgents.some(a=>a.agent==="cvd" && a.status==="insufficient_data"));
+ assert.ok(result.specialistAgents.some(a=>a.agent==="onchain"));
+ assert.ok(result.specialistAgents.some(a=>a.agent==="cvd" && a.status==="insufficient_data"));
 });
 
 test("paper broker resets average entry to the fill price after a position reversal",()=>{
