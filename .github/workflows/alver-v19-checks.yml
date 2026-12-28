@@ -10,6 +10,8 @@ on:
   pull_request:
     paths:
       - "src/trading/**"
+      - "scripts/silo_local_runner*"
+      - "services/local_runner/**"
       - ".github/workflows/alver-v19-checks.yml"
 jobs:
   typescript-and-tests:
