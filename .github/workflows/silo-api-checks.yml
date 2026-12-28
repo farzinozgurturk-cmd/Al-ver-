@@ -7,6 +7,9 @@ on:
       - "services/kaggle_worker/**"
       - "services/local_runner/**"
       - "scripts/silo_local_runner*"
+      - "src/trading/**"
+      - "services/tradingview_webhook/**"
+      - "tradingview/**"
       - "notebooks/kaggle_silo_worker.ipynb"
       - "notebooks/colab_silo_research.ipynb"
       - ".github/workflows/silo-api-checks.yml"
@@ -16,6 +19,9 @@ on:
       - "services/kaggle_worker/**"
       - "services/local_runner/**"
       - "scripts/silo_local_runner*"
+      - "src/trading/**"
+      - "services/tradingview_webhook/**"
+      - "tradingview/**"
       - "notebooks/kaggle_silo_worker.ipynb"
       - "notebooks/colab_silo_research.ipynb"
       - ".github/workflows/silo-api-checks.yml"
@@ -41,8 +47,11 @@ jobs:
           python -m py_compile services/local_runner/run_research.py
           python -m py_compile services/local_runner/onchain_data.py
           python -m py_compile services/local_runner/cvd_data.py
-          python -m unittest discover -s services/local_runner -p "test_cvd_data.py"
+          python -m py_compile services/local_runner/timeframe_adapter.py
+          python -m unittest discover -s services/local_runner -p "test_*.py"
+      - name: Test TradingView webhook contract
+        run: node --test services/tradingview_webhook/server.test.mjs
       - name: Validate Kaggle and Colab notebooks
         run: |
-          python -c "import json; json.load(open('notebooks/kaggle_silo_worker.ipynb'))"
-          python -c "import json; json.load(open('notebooks/colab_silo_research.ipynb'))"
+          python -c "import json; n=json.load(open('notebooks/kaggle_silo_worker.ipynb')); assert n['nbformat']==4 and len(n['cells'])>=5"
+          python -c "import json; n=json.load(open('notebooks/colab_silo_research.ipynb')); assert n['nbformat']==4 and len(n['cells'])>=5"
