@@ -18,6 +18,7 @@ export interface KronosForecastRequest {
   marketType: KronosMarketType;
   interval: string;
   history: KronosCandle[]; // 400–512 completed candles, oldest first
+  historyIsClosed: true;
   futureTimestamps: [number, number, number]; // session-aware candle-open times
   predictionLength: 3;
 }
@@ -52,6 +53,7 @@ function validateRequest(input: KronosForecastRequest): void {
     throw new Error("symbol, venue and interval are required");
   }
   if (input.predictionLength !== 3) throw new Error("Al ver requires exactly three forecast candles");
+  if (input.historyIsClosed !== true) throw new Error("Only completed historical candles may be forecast");
   if (!Array.isArray(input.history) || input.history.length < 400 || input.history.length > 512 ||
       input.history.some((c,i,a) => !validCandle(c) || (i > 0 && c.time <= a[i-1].time))) {
     throw new Error("history must contain 400–512 valid, chronological, completed candles");
