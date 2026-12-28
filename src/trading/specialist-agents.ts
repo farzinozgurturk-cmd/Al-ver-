@@ -171,7 +171,8 @@ function cvdAgent(i: SpecialistAgentInput): AgentReport {
     "منبع: " + d.provider
   ], ["CVD فقط شواهد جریان سفارش است و به‌تنهایی مجوز ورود نیست", ...(d.limitations ?? [])]);
 }
-\n/** Runs every applicable specialist for each evaluation and returns an audit trail. */
+
+/** Runs every applicable specialist for each evaluation and returns an audit trail. */
 export function runSpecialistAgents(input: SpecialistAgentInput): AgentReport[] {
   if (!input.symbol.trim() || !Number.isFinite(input.now) || input.now <= 0) throw new Error("Valid symbol and timestamp are required");
   if (!input.candles.m5.length) throw new Error("Specialist agents require market candles");
