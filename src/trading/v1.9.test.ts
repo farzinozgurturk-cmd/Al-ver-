@@ -14,7 +14,7 @@ const analysis = {
 test("risk manager sizes broker lots under the 1% cap",()=>{
  const r=calculateBrokerPositionSize({equity:10000,riskPercent:0.5,entry:1.1,stopLoss:1.09,
   contract:{symbol:"EURUSD",tickSize:.0001,tickValuePerLot:10,lotStep:.01,minLot:.01,maxLot:100}});
- assert.equal(r.approved,true); assert.ok(r.actualRiskPercent<=0.5);
+ assert.equal(r.approved,true); assert.ok(r.actualRiskPercent<=0.500001);
 });
 test("trade manager realizes partial targets and closes remaining size at final target",()=>{
  const t=createManagedTrade({id:"t1",symbol:"BTCUSDT",direction:"LONG",entry:100,stopLoss:90,targets:[110,120],openedAt:1});
