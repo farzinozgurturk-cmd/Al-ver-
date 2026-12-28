@@ -80,3 +80,9 @@
 - Separated Codespaces work from GPU-oriented Kronos batch inference in Kaggle and Colab.
 - Added task ownership, Git-based handoff, idle-resource and secret-handling rules.
 - No Codespace was created or billed; no paid usage was enabled. Runtime executions remain unverified.
+
+## 1.15 — TradingView webhook receiver scaffold
+- Added a Node.js 22 HTTPS-ready webhook receiver with token authentication, payload-size limit, freshness validation, per-IP rate limiting and duplicate-alert protection.
+- Added a strict downstream forwarding contract: TradingView alerts are acknowledged only after the configured SILO ingestion endpoint accepts them.
+- Added service deployment instructions and automated Node.js tests in GitHub Actions.
+- The receiver is source-only and not deployed. A SILO HTTP ingestion route, its server-side credentials, a public HTTPS host and a TradingView alert configuration are still required. No order execution is enabled.
