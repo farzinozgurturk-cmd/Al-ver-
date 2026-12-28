@@ -3,15 +3,15 @@
 ## Purpose
 SILO is the central coordinator above Al ver's deterministic signal engine and independent research analysts. It checks agreement, data identity and freshness, applies risk vetoes, and returns **LONG**, **SHORT**, or **NO_TRADE** with an audit record.
 
-## Six specialist roles
+## Seven specialist roles
 1. **Trend** — checks 1h/4h EMA alignment.
 2. **Momentum** — checks 5m RSI.
 3. **Volume** — compares current 5m volume with the previous 20-candle average and checks candle direction.
 4. **Volatility** — checks ATR relative to price and 5m EMA direction.
 5. **External intelligence** — evaluates a validated Kronos forecast and/or normalized external opinions such as ChainGPT. Inputs must match symbol, venue, market type and interval and be fresh.
-6. **Risk guardian** — vetoes missing or malformed entry/stop/target plans and checks directional geometry.
+6. **Risk guardian** — vetoes missing or malformed entry/stop/target plans and checks directional geometry.\n7. **Bitcoin On-Chain Intelligence** — reports mempool transaction count/virtual size, fee estimates and recent block activity from a read-only public source. It abstains from LONG/SHORT because network congestion alone does not establish price direction; it does not identify exchange inflows/outflows.
 
-The SILO coordinator is the central seventh logical function: it aggregates weighted votes, detects disagreement, checks base-engine agreement, and emits the final decision.
+The SILO coordinator is the central coordinating function: it aggregates weighted votes, detects disagreement, checks base-engine agreement, and emits the final decision.
 
 ## Decision policy
 - Default minimum: 3 directional specialist votes and consensus score 70/100.
