@@ -38,7 +38,7 @@ export function calculateBrokerPositionSize(i: RiskSizingInput): RiskSizingResul
   if (!Number.isFinite(i.riskPercent) || i.riskPercent <= 0 || i.riskPercent > cap)
     throw new Error("Requested risk exceeds the configured hard cap");
   const distanceTicks = Math.abs(i.entry - i.stopLoss) / c.tickSize;
-  const cost = Math.max(0, i.estimatedRoundTripCostPerLot ?? 0);
+  const cost = Math.max(0, c.estimatedRoundTripCostPerLot ?? 0);
   const lossPerLot = distanceTicks * c.tickValuePerLot + cost;
   if (!finitePositive(lossPerLot)) throw new Error("Cannot calculate loss per lot");
   const budget = i.equity * i.riskPercent / 100;
