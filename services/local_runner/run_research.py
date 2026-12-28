@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 import requests
 import torch
+from timeframe_adapter import to_silo_timeframes
 from huggingface_hub import model_info
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -85,14 +86,15 @@ def main():
     if interval not in INTERVAL_MS: raise ValueError("ALVER_INTERVAL must be 5m, 1h or 4h")
     if not symbol.isalnum(): raise ValueError("ALVER_SYMBOL must be a Binance symbol such as BTCUSDT")
     print(f"Fetching Binance {market_type} candles for {symbol}...")
-    frames = {tf: get_candles(symbol, tf, market_type) for tf in ("5m","1h","4h")}
-    history = frames[interval]
+    raw_frames = {tf: get_candles(symbol, tf, market_type) for tf in ("5m","1h","4h")}
+    frames = to_silo_timeframes(raw_frames)
+    history = raw_frames[interval]
     print("Loading pinned Kronos source and resolving immutable model revisions...")
     predictor, model_rev, tokenizer_rev, device = load_kronos()
     kforecast = forecast(predictor, history, interval, model_rev, tokenizer_rev)
     from onchain_data import collect_onchain_context
     from cvd_data import collect_cvd
-    print("Collecting read-only Bitcoin network context from mempool.space...")
+    print("Collecting read-only Bitcoin network context...")
     onchain_evidence = collect_onchain_context()
     print("Collecting free Binance raw-trade CVD...")
     try:
