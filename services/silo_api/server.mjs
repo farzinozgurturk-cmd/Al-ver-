@@ -47,8 +47,8 @@ export function createHandler({env=process.env,pool,now=()=>Date.now()}={}){
     return q.rowCount?send(res,200,{completed:true,jobId:q.rows[0].id,researchOnly:true}):send(res,409,{error:"job_not_owned_or_not_processing"});
    }catch{return send(res,400,{error:"completion_failed"});}
   }
-  const resultMatch=req.method==="GET"&&url.pathname.match(/^\\/v1\\/jobs\\/(\\d+)$/);
-  if(resultMatch){if(!secretOK(bearer(req),env.SILO_INGEST_TOKEN))return send(res,401,{error:"unauthorized"});try{const q=await pool.query("SELECT id,status,result,attempts,created_at,completed_at FROM silo_jobs WHERE id=$1",[Number(resultMatch[1])]);return q.rowCount?send(res,200,{job:q.rows[0],researchOnly:true}):send(res,404,{error:"job_not_found"});}catch{return send(res,500,{error:"result_lookup_failed"});}}
+  const resultMatch=req.method==="GET" && url.pathname.startsWith("/v1/jobs/") && /^\d+$/.test(url.pathname.slice("/v1/jobs/".length));
+  if(resultMatch){if(!secretOK(bearer(req),env.SILO_INGEST_TOKEN))return send(res,401,{error:"unauthorized"});try{const q=await pool.query("SELECT id,status,result,attempts,created_at,completed_at FROM silo_jobs WHERE id=$1",[Number(url.pathname.slice("/v1/jobs/".length))]);return q.rowCount?send(res,200,{job:q.rows[0],researchOnly:true}):send(res,404,{error:"job_not_found"});}catch{return send(res,500,{error:"result_lookup_failed"});}}
   return send(res,404,{error:"not_found"});
  };
 }
