@@ -6,13 +6,13 @@ The active runtime architecture is GitHub + Kaggle + Google Colab. Railway is pa
 1. Open `notebooks/kaggle_silo_worker.ipynb` or `notebooks/colab_silo_research.ipynb`.
 2. Set `ALVER_SYMBOL` (for example `BTCUSDT`), `ALVER_MARKET_TYPE` (`spot` or `perpetual`) and `ALVER_INTERVAL` (`5m`, `1h`, or `4h`).
 3. Run all cells. The notebook installs the local runner dependencies, checks out Kronos source at commit `67b630e67f6a18c9e9be918d9b4337c960db1e9a`, and starts `services/local_runner/run_research.py`.
-4. The runner downloads 400 completed candles for 5m/1h/4h from Binance, loads Kronos-small and its tokenizer locally, runs a three-candle forecast, and invokes the repository's existing TypeScript `analyzeMarket` + `coordinateSiloV19` functions. All eight specialist agents run.
+4. The runner downloads 400 completed candles for 5m/1h/4h from Binance, loads Kronos-small and its tokenizer locally, runs a three-candle forecast, and invokes the repository's existing TypeScript `analyzeMarket` + `coordinateSiloV19` functions. All nine specialist agents run, including the read-only Bitcoin On-Chain Intelligence agent.
 5. JSON audit output and forecast CSV are saved under `alver_output` in the notebook runtime.
 
-The exact Hugging Face model and tokenizer commit SHAs are resolved at runtime and recorded in each result's provenance. This makes each result reproducible from its recorded revisions even if upstream model branches later move.
+The runner also collects read-only Bitcoin network context from the public mempool.space API: mempool transaction count/virtual size, recommended fee rates, current tip height, and recent block activity. The On-Chain agent reports congestion context but always abstains from LONG/SHORT because network congestion alone does not establish price direction. This source does not identify exchange inflows/outflows or wallet ownership. Bitcoin Core RPC can be added as a separately configured private-node source later; Kaggle/Colab cannot assume a local full node is running.\n\nThe exact Hugging Face model and tokenizer commit SHAs are resolved at runtime and recorded in each result's provenance. This makes each result reproducible from its recorded revisions even if upstream model branches later move.
 
 ## Supported scope and limits
-- Crypto spot and USD-M perpetual data from public Binance endpoints only.
+- Crypto spot and USD-M perpetual candles from public Binance endpoints.\n- Bitcoin network activity context from mempool.space public read-only endpoints.
 - Forex is deliberately blocked until a broker OHLCV feed and session-aware calendar are implemented.
 - Each notebook is manually started and runs only while its session is alive. This is not a 24/7 service, scheduler, public API, or TradingView webhook receiver.
 - The result is research-only. The runner sets reference equity to 1 only for risk-gate geometry; it does not calculate the user's actual account size and cannot place orders.
