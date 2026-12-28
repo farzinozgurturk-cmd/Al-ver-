@@ -95,7 +95,16 @@ def main():
     print("Collecting read-only Bitcoin network context from mempool.space...")
     onchain_evidence = collect_onchain_context()
     print("Collecting free Binance raw-trade CVD...")
-    cvd_evidence = collect_cvd(symbol, market_type)
+    try:
+        cvd_evidence = collect_cvd(symbol, market_type)
+    except Exception as exc:
+        cvd_evidence = {"provider": "Binance public aggregate trades", "symbol": symbol,
+                        "marketType": market_type, "status": "unavailable", "windowTrades": 0,
+                        "takerBuyQuote": 0, "takerSellQuote": 0, "deltaQuote": 0,
+                        "deltaPercent": 0, "signal": "BALANCED",
+                        "observedAt": datetime.now(timezone.utc).isoformat(),
+                        "limitations": ["CVD fetch failed; other SILO analysis continues."],
+                        "warnings": [type(exc).__name__]}
     payload = {"symbol": symbol, "venue":"BINANCE", "marketType":market_type,
                "interval":interval, "timeframes":frames, "kronosForecast":kforecast,
                "onchainEvidence": onchain_evidence, "cvdEvidence": cvd_evidence,
