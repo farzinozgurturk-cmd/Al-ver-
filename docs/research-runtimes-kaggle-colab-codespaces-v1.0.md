@@ -58,3 +58,25 @@ Each report should identify runtime (kaggle or colab), Git commit SHA, upstream 
 A run succeeds only if dependencies import, upstream source SHA matches, public OHLCV retrieval and validation pass, Kronos returns exactly three finite forecast candles, walk-forward evaluation avoids future-data leakage, and runtime/device/model revision/metrics are saved.
 
 A cross-runtime comparison is valid only when code commit, model revision and data window are aligned. A successful smoke test is not a profitability claim and does not establish production readiness.
+
+## GitHub Codespaces
+
+Codespaces is the interactive development and debugging environment, not the primary Kronos batch worker and not a permanent production host.
+
+- Open the Al ver repository in a Codespace to edit code, inspect logs, run unit tests, type checks and small local reproductions.
+- Use the same Git branch/commit and checked-in configuration as Kaggle and Colab. Commit code changes through normal Git review so all environments consume a traceable revision.
+- Keep large model inference and GPU-heavy walk-forward jobs in Kaggle or Colab when their available accelerators are better suited; Codespaces CPU/RAM resources and free core-hour allowance are limited.
+- Stop or delete idle Codespaces to avoid consuming the monthly allowance. Do not configure paid usage or billing without the user's explicit approval.
+- Store credentials only in approved secret storage or Codespaces secrets; never commit them to the repository, notebook or logs.
+- Save test outputs and sanitized reports to GitHub only after review. Do not let Codespaces bypass tests or change production strategy parameters automatically.
+
+## Three-environment responsibility matrix
+
+| Task | Preferred environment |
+| --- | --- |
+| Edit application code, debug and run unit/type checks | GitHub Codespaces |
+| Kronos research inference and walk-forward batch test | Kaggle |
+| Secondary inference run and independent comparison | Google Colab |
+| Source of truth, review, version history and accepted reports | GitHub |
+
+All three environments are optional workers/tools. None is the 24/7 production host. A failure in one must not block work in the others; share state through committed code and reviewed artifacts, not through assumptions about a running session.
