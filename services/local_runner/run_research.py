@@ -93,9 +93,12 @@ def main():
     from onchain_data import collect_onchain_context
     print("Collecting read-only Bitcoin network context from mempool.space...")
     onchain_evidence = collect_onchain_context()
+    from orderflow_data import collect_orderflow
+    print("Collecting Binance CVD, order book and derivatives context...")
+    orderflow_evidence = collect_orderflow(symbol, market_type)
     payload = {"symbol": symbol, "venue":"BINANCE", "marketType":market_type,
                "interval":interval, "timeframes":frames, "kronosForecast":kforecast,
-               "onchainEvidence": onchain_evidence,
+               "onchainEvidence": onchain_evidence, "orderflowEvidence": orderflow_evidence,
                "provenance":{"marketDataSource":"Binance public "+market_type+" OHLCV",
                  "kronosSourceCommit":KRONOS_COMMIT,"kronosModelRevision":model_rev,
                  "kronosTokenizerRevision":tokenizer_rev,"device":device,
