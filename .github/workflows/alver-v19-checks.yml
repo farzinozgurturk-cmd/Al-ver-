@@ -1,7 +1,7 @@
 name: Al ver v1.9 completion checks
 on:
   push:
-    branches: ["v1.9-completion"]
+    branches: ["main", "v1.9-completion"]
     paths:
       - "src/trading/**"
       - ".github/workflows/alver-v19-checks.yml"
