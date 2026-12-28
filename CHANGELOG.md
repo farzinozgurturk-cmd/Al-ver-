@@ -50,4 +50,11 @@
 - Updated SILO to accept ChainGPT as instrument-level sentiment without falsely claiming venue or timeframe alignment; Kronos remains the candle-forecast specialist.
 - Added automated normalizer tests and CI type-check coverage. API key, live endpoint access and live/paper validation remain deployment requirements.
 
-\n## 1.9 — specialist agents and trading-system foundations (draft)\n- Added eight independently callable SILO specialist agents: trend, momentum, volume, volatility, FVG, Gold, News and Risk. Risk can veto; specialist research cannot force trades.\n- Added contract-aware position sizing with a 1% hard cap, trade lifecycle manager, chronological OHLC backtest harness and in-memory paper broker.\n- Added non-overlapping research scheduler, strategy candidate review gate, API guard, observability primitives, PostgreSQL/Redis ports and additive journal migration.\n- Added dashboard view models and component tests.\n- Merged into main after successful TypeScript checks and component tests (GitHub Actions run 52355507244). Deployment, provider connections, persistent storage and Floot UI integration remain pending.\n
+
+## 1.9 — specialist agents and trading-system foundations (draft)
+- Added eight independently callable SILO specialist agents: trend, momentum, volume, volatility, FVG, Gold, News and Risk. Risk can veto; specialist research cannot force trades.
+- Added contract-aware position sizing with a 1% hard cap, trade lifecycle manager, chronological OHLC backtest harness and in-memory paper broker.
+- Added non-overlapping research scheduler, strategy candidate review gate, API guard, observability primitives, PostgreSQL/Redis ports and additive journal migration.
+- Added an integrated v1.9 SILO coordinator that runs the base consensus and eight specialist agents together; specialist Risk can veto but research agents cannot force a trade.
+- Added dashboard view models and component tests.
+- Merged into main after successful TypeScript checks and component tests (GitHub Actions run 52355507244). Deployment, provider connections, persistent storage and Floot UI integration remain pending.
