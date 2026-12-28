@@ -80,7 +80,7 @@ function trendSpecialist(a: Analysis): SpecialistReport {
 }
 function momentumSpecialist(a: Analysis): SpecialistReport {
   const rsi = a.indicators.m5.rsi14;
-  const dir: Direction = rsi >= 50 && rsi <= 68 ? "LONG" : rsi <= 50 && rsi >= 32 ? "SHORT" : "FLAT";
+  const dir: Direction = rsi > 50 && rsi <= 68 ? "LONG" : rsi < 50 && rsi >= 32 ? "SHORT" : "FLAT";
   return report("momentum", dir, dir === "FLAT" ? 30 : 75, 1.1,
     dir === "FLAT" ? [] : ["RSI تایم‌فریم ۵دقیقه مومنتوم را تأیید می‌کند"],
     dir === "FLAT" ? ["RSI خارج از محدوده تأیید مومنتوم است"] : []);
@@ -102,13 +102,20 @@ function volatilitySpecialist(a: Analysis, last: Candle): SpecialistReport {
   return report("volatility", direction, direction === "FLAT" ? 20 : 65, 0.8,
     direction === "FLAT" ? [] : ["ATR نسبت به قیمت در محدوده مجاز و EMAها جهت‌دارند"]);
 }
+function lastCandleTimeForInterval(input: SiloInput): number | undefined {
+  const interval = input.interval.toLowerCase();
+  if (["5m", "5min", "5"].includes(interval)) return input.candles.m5[input.candles.m5.length - 1]?.time;
+  if (["1h", "60m", "60min"].includes(interval)) return input.candles.h1[input.candles.h1.length - 1]?.time;
+  if (["4h", "240m", "240min"].includes(interval)) return input.candles.h4[input.candles.h4.length - 1]?.time;
+  return undefined;
+}
 function externalSpecialist(input: SiloInput, maxAgeMs: number, maxConfidence: number): SpecialistReport {
   const opinions: Array<{ direction: Direction; confidence: number; source: string }> = [];
   if (input.kronos) {
     const k = input.kronos;
     const identity = k.symbol === input.symbol && k.venue === input.venue && k.marketType === input.marketType && k.interval === input.interval;
     const generated = Date.parse(k.generatedAt);
-    const lastInput = input.candles.m5[input.candles.m5.length - 1]?.time;
+    const lastInput = lastCandleTimeForInterval(input);
     const first = k.forecast[0]?.close, last = k.forecast[k.forecast.length - 1]?.close;
     if (identity && Number.isFinite(generated) && input.now >= generated && input.now - generated <= maxAgeMs &&
         Number.isFinite(lastInput) && k.inputLastCandleTime === lastInput && Number.isFinite(first) && Number.isFinite(last) && first > 0) {
