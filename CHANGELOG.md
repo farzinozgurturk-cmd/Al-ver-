@@ -29,3 +29,11 @@
 - Added strict OHLCV validation, venue/market identity checks, forecast integrity checks and server-secret handling.
 - Documented official model deployment considerations and a leakage-resistant walk-forward backtest protocol.
 - Kronos remains research-only; inference hosting, live calls, backtests, paper trading and Floot UI integration are pending.
+
+
+## 1.4 — SILO central decision brain foundation
+
+- Added a central coordinator with six specialist roles: trend, momentum, volume, volatility, external intelligence, and risk guardian.
+- Added weighted consensus, freshness/market-identity checks for external opinions, base-engine agreement, risk veto, and auditable LONG/SHORT/NO_TRADE output.
+- Added SILO architecture and safety documentation.
+- No order execution is performed. Floot integration, live feeds, deployed Kronos inference, normalized ChainGPT mapping, unit tests, walk-forward backtests and paper trading remain pending.
