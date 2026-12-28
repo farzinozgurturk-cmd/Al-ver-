@@ -16,7 +16,7 @@ export interface TradeUpdate {
 export function createManagedTrade(input: Omit<ManagedTrade, "remainingFraction" | "realizedR" | "nextTarget" | "status" | "updatedAt">): ManagedTrade {
   if (!input.id.trim() || !input.symbol.trim() || !Number.isFinite(input.entry) || input.entry <= 0 ||
       !Number.isFinite(input.stopLoss) || input.stopLoss <= 0 || input.entry === input.stopLoss ||
-      !input.targets.length || input.targets.some(t => !Number.isFinite(t) || t <= 0) ||
+      !input.targets.length || input.targets.some((t, i) => !Number.isFinite(t) || t <= 0 || (i > 0 && (input.direction === "LONG" ? t <= input.targets[i - 1] : t >= input.targets[i - 1]))) ||
       !Number.isFinite(input.openedAt) ||
       (input.direction === "LONG" ? input.stopLoss >= input.entry || input.targets.some(t => t <= input.entry) :
         input.stopLoss <= input.entry || input.targets.some(t => t >= input.entry)))
@@ -39,7 +39,7 @@ export function updateManagedTrade(trade: ManagedTrade, price: number, now: numb
   const target = trade.targets[trade.nextTarget];
   const targetHit = target !== undefined && (trade.direction === "LONG" ? price >= target : price <= target);
   if (!targetHit) return { trade: { ...trade, updatedAt: now }, events: [] };
-  const fraction = Math.min(trade.remainingFraction, Math.max(0, Math.min(1, partialCloseFraction)));
+  const fraction = nextTarget === trade.targets.length - 1 ? trade.remainingFraction :\n    Math.min(trade.remainingFraction, Math.max(0, Math.min(1, partialCloseFraction)));
   const reward = Math.abs(target - trade.entry) / risk;
   const remaining = Math.max(0, trade.remainingFraction - fraction);
   const next = trade.nextTarget + 1;
