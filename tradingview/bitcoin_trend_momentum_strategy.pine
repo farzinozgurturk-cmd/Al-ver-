@@ -1,0 +1,65 @@
+//@version=6
+strategy("استراتژی روند-مومنتوم بیت‌کوین", shorttitle="BTC Trend-Momentum", overlay=true,
+     initial_capital=10000, pyramiding=0, commission_type=strategy.commission.percent,
+     commission_value=0.10, slippage=2, process_orders_on_close=true)
+
+// Research/backtest strategy. Orders are TradingView broker-emulator simulations only.
+fastLen = input.int(21, "EMA سریع", minval=1)
+slowLen = input.int(50, "EMA کند", minval=2)
+trendLen = input.int(200, "EMA روند اصلی", minval=10)
+rsiLen = input.int(14, "RSI", minval=2)
+atrLen = input.int(14, "ATR", minval=2)
+atrStop = input.float(1.8, "حد ضرر ATR", minval=0.2, step=0.1)
+rewardRisk = input.float(2.0, "نسبت سود به ریسک", minval=0.5, step=0.1)
+useShorts = input.bool(true, "فعال بودن معاملات فروش")
+rsiLongMin = input.float(52, "حداقل RSI خرید", minval=1, maxval=99)
+rsiShortMax = input.float(48, "حداکثر RSI فروش", minval=1, maxval=99)
+
+emaFast = ta.ema(close, fastLen)
+emaSlow = ta.ema(close, slowLen)
+emaTrend = ta.ema(close, trendLen)
+rsiValue = ta.rsi(close, rsiLen)
+[macdLine, signalLine, hist] = ta.macd(close, 12, 26, 9)
+atrValue = ta.atr(atrLen)
+
+longTrend = close > emaTrend and emaFast > emaSlow and emaSlow > emaTrend
+shortTrend = close < emaTrend and emaFast < emaSlow and emaSlow < emaTrend
+longMomentum = rsiValue >= rsiLongMin and macdLine > signalLine and hist > 0
+shortMomentum = rsiValue <= rsiShortMax and macdLine < signalLine and hist < 0
+
+longEntry = barstate.isconfirmed and longTrend and longMomentum and ta.crossover(emaFast, emaSlow)
+shortEntry = barstate.isconfirmed and useShorts and shortTrend and shortMomentum and ta.crossunder(emaFast, emaSlow)
+
+var float longStop = na
+var float longTarget = na
+var float shortStop = na
+var float shortTarget = na
+
+if longEntry and strategy.position_size <= 0
+    longStop := close - atrValue * atrStop
+    longTarget := close + (close - longStop) * rewardRisk
+    strategy.entry("LONG", strategy.long,
+      alert_message='{"provider":"tradingview","alertId":"{{strategy.order.id}}-{{time}}","symbol":"{{ticker}}","timeframe":"{{interval}}","direction":"LONG","close":"{{close}}","firedAt":"{{timenow}}"}')
+
+if shortEntry and strategy.position_size >= 0
+    shortStop := close + atrValue * atrStop
+    shortTarget := close - (shortStop - close) * rewardRisk
+    strategy.entry("SHORT", strategy.short,
+      alert_message='{"provider":"tradingview","alertId":"{{strategy.order.id}}-{{time}}","symbol":"{{ticker}}","timeframe":"{{interval}}","direction":"SHORT","close":"{{close}}","firedAt":"{{timenow}}"}')
+
+if strategy.position_size > 0 and not na(longStop)
+    strategy.exit("LONG-EXIT", "LONG", stop=longStop, limit=longTarget)
+if strategy.position_size < 0 and not na(shortStop)
+    strategy.exit("SHORT-EXIT", "SHORT", stop=shortStop, limit=shortTarget)
+
+if strategy.position_size == 0 and strategy.position_size[1] != 0
+    longStop := na
+    longTarget := na
+    shortStop := na
+    shortTarget := na
+
+plot(emaFast, "EMA سریع", color=color.aqua)
+plot(emaSlow, "EMA کند", color=color.orange)
+plot(emaTrend, "EMA روند اصلی", color=color.blue, linewidth=2)
+plotshape(longEntry, title="ورود خرید", style=shape.triangleup, location=location.belowbar, color=color.lime, size=size.tiny, text="LONG")
+plotshape(shortEntry, title="ورود فروش", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.tiny, text="SHORT")
