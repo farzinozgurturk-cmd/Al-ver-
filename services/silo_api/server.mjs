@@ -31,8 +31,8 @@ export function createHandler({env=process.env,pool,now=()=>Date.now()}={}){
    }catch(e){return send(res,e.status??400,{error:e.message??"invalid_request"});}
   }
   if(req.method==="POST"&&url.pathname==="/v1/jobs/claim"){
-   await pool.query("UPDATE silo_jobs SET status='failed',updated_at=NOW(),last_error=COALESCE(last_error,'lease_expired_max_attempts') WHERE status='processing' AND lease_until<NOW() AND attempts>=max_attempts");
    if(!secretOK(bearer(req),env.SILO_WORKER_TOKEN))return send(res,401,{error:"unauthorized"});
+   await pool.query("UPDATE silo_jobs SET status='failed',updated_at=NOW(),last_error=COALESCE(last_error,'lease_expired_max_attempts') WHERE status='processing' AND lease_until<NOW() AND attempts>=max_attempts");
    try{const v=await body(req),workerId=String(v.workerId??"").trim();if(!workerId||workerId.length>100)return send(res,400,{error:"invalid_worker_id"});
     const q=await pool.query(`WITH candidate AS (SELECT id FROM silo_jobs WHERE attempts<max_attempts AND (status='queued' OR (status='processing' AND lease_until<NOW())) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1)
       UPDATE silo_jobs j SET status='processing',attempts=j.attempts+1,worker_id=$1,lease_until=NOW()+($2::text||' milliseconds')::interval,updated_at=NOW()
