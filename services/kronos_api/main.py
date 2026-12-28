@@ -1,6 +1,6 @@
 """Al ver Kronos inference API — exactly three future candles, research-only."""
 from __future__ import annotations
-import os, secrets, threading
+import os, secrets, threading, math
 from datetime import datetime, timezone
 from functools import lru_cache
 from typing import Literal
@@ -60,6 +60,8 @@ def _validate_request(data: ForecastRequest) -> None:
         raise HTTPException(422, "Forex marketType must be cfd")
     candles = data.history
     for i, candle in enumerate(candles):
+        if not all(math.isfinite(v) for v in (candle.open, candle.high, candle.low, candle.close, candle.volume)):
+            raise HTTPException(422, "History contains non-finite OHLCV values")
         if candle.high < max(candle.open, candle.close, candle.low):
             raise HTTPException(422, "History contains an invalid candle high")
         if candle.low > min(candle.open, candle.close, candle.high):
@@ -125,10 +127,10 @@ def forecast(data: ForecastRequest, authorization: str | None = Header(default=N
         candles, warnings = [], []
         for i, row in enumerate(rows):
             values = [float(row[k]) for k in ("open", "high", "low", "close", "volume")]
-            if not all(pd.notna(v) for v in values):
+            if not all(math.isfinite(v) for v in values):
                 raise ValueError("Model returned non-finite OHLCV values")
             open_, high, low, close, volume = values
-            if min(open_, close) <= 0:
+            if min(open_, high, low, close) <= 0:
                 raise ValueError("Model returned a non-positive price")
             fixed_high, fixed_low = max(high, open_, close), min(low, open_, close)
             if fixed_high != high or fixed_low != low:
