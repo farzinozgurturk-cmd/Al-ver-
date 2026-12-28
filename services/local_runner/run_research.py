@@ -90,9 +90,12 @@ def main():
     print("Loading pinned Kronos source and resolving immutable model revisions...")
     predictor, model_rev, tokenizer_rev, device = load_kronos()
     kforecast = forecast(predictor, history, interval, model_rev, tokenizer_rev)
-    from onchain_data import collect_onchain_context\n    from cvd_data import collect_cvd
+    from onchain_data import collect_onchain_context
+    from cvd_data import collect_cvd
     print("Collecting read-only Bitcoin network context from mempool.space...")
-    onchain_evidence = collect_onchain_context()\n    print("Collecting free Binance raw-trade CVD...")\n    cvd_evidence = collect_cvd(symbol, market_type)
+    onchain_evidence = collect_onchain_context()
+    print("Collecting free Binance raw-trade CVD...")
+    cvd_evidence = collect_cvd(symbol, market_type)
     payload = {"symbol": symbol, "venue":"BINANCE", "marketType":market_type,
                "interval":interval, "timeframes":frames, "kronosForecast":kforecast,
                "onchainEvidence": onchain_evidence, "cvdEvidence": cvd_evidence,
