@@ -50,7 +50,6 @@
 - Updated SILO to accept ChainGPT as instrument-level sentiment without falsely claiming venue or timeframe alignment; Kronos remains the candle-forecast specialist.
 - Added automated normalizer tests and CI type-check coverage. API key, live endpoint access and live/paper validation remain deployment requirements.
 
-
 ## 1.9 — specialist agents and trading-system foundations (draft)
 - Added eight independently callable SILO specialist agents: trend, momentum, volume, volatility, FVG, Gold, News and Risk. Risk can veto; specialist research cannot force trades.
 - Added contract-aware position sizing with a 1% hard cap, trade lifecycle manager, chronological OHLC backtest harness and in-memory paper broker.
@@ -58,7 +57,6 @@
 - Added an integrated v1.9 SILO coordinator that runs the base consensus and eight specialist agents together; specialist Risk can veto but research agents cannot force a trade.
 - Added dashboard view models and component tests.
 - Merged into main after successful TypeScript checks and component tests (GitHub Actions run 52355507244). Deployment, provider connections, persistent storage and Floot UI integration remain pending.
-
 
 ## 1.11 — Kaggle + GratisVPS dual-runtime architecture
 - Added an asynchronous outbound-pull worker contract: GratisVPS remains the lightweight always-on control plane and Kaggle performs ephemeral batch compute only.
@@ -70,3 +68,9 @@
 - Added a Kaggle notebook for public BTC/USDT OHLCV retrieval, validation, Kronos three-candle inference and a small chronological walk-forward forecast-error check.
 - Added runtime documentation for Kaggle, Colab and Codespaces; GratisVPS is retired from the current architecture.
 - Notebook scaffold and documentation only: Kaggle execution, GPU availability, model download and inference results remain unverified until the notebook is run in the user's Kaggle account.
+
+## 1.13 — Unified Kaggle + Google Colab research workflow
+- Defined Kaggle and Google Colab as complementary temporary workers using GitHub as the single source of truth.
+- Added shared run metadata, runtime-specific report locations and rules for fair cross-runtime comparison.
+- Documented Colab's use of the existing Kaggle notebook as a starting point, with portability validation still required.
+- No Kaggle or Colab session was launched; actual runtime compatibility, GPU availability and inference remain unverified.
