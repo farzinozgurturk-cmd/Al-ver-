@@ -169,7 +169,9 @@ def main() -> int:
     if not client.configured:
         print(json.dumps({"connected": False, "reason": "KuCoin API secrets are not configured"}))
         return 2
-    account = client.account_overview(args.currency)
+    # General permission is sufficient for the initial read-only positions check.
+    # Account overview is intentionally not called because KuCoin documents it
+    # under Futures permission, which may also enable order placement.
     positions = client.positions(args.currency)
     # Never print credentials or raw authentication headers.
     print(json.dumps({
@@ -177,7 +179,7 @@ def main() -> int:
         "exchange": "KuCoin",
         "market": "Classic Futures",
         "currency": args.currency,
-        "account": account,
+        "accountOverview": "not requested (requires Futures permission)",
         "openPositions": positions,
         "liveOrdersEnabled": os.getenv("ALVER_KUCOIN_LIVE_TRADING", "").lower() == "true",
         "withdrawalsSupported": False,
