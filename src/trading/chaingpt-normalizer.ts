@@ -45,7 +45,7 @@ export function normalizeChainGptForSilo(
   const valid = recordsFrom(response).flatMap((r) => {
     const coin = r.coin && typeof r.coin === "object" ? r.coin.symbol : undefined;
     if (typeof coin !== "string" || baseSymbol(coin) !== target) return [];
-    if (typeof r.recordedAt !== "string' ) return [];
+    if (typeof r.recordedAt !== "string") return [];
     const timestamp = Date.parse(r.recordedAt);
     if (!Number.isFinite(timestamp) || timestamp > context.now || context.now - timestamp > maxAge) return [];
     const sentiment = typeof r.sentiment === "string" ? r.sentiment.toLowerCase() : "";
