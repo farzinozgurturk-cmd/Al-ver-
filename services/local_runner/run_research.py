@@ -78,6 +78,7 @@ def forecast(predictor, history, interval, model_revision, tokenizer_revision):
 
 def main():
     symbol = os.environ.get("ALVER_SYMBOL", "BTCUSDT").upper().replace("/", "")
+    os.environ["ALVER_SYMBOL"] = symbol
     market_type = os.environ.get("ALVER_MARKET_TYPE", "spot").lower()
     interval = os.environ.get("ALVER_INTERVAL", "5m").lower()
     if market_type not in ("spot", "perpetual"): raise ValueError("ALVER_MARKET_TYPE must be spot or perpetual")
