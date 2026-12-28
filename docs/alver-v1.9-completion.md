@@ -1,7 +1,7 @@
 # Al ver v1.9 — specialist agents and execution foundations
 
 ## Added in this branch
-- `specialist-agents.ts`: independently callable trend, momentum, volume, volatility, FVG, Gold, News and Risk agents. Each emits an auditable report. The Risk agent can veto; research agents cannot force a LONG/SHORT decision.
+- `specialist-agents.ts`: independently callable trend, momentum, volume, volatility, FVG, Gold, News, Risk and Bitcoin On-Chain Intelligence agents. The on-chain agent reads mempool pressure, recommended fees and recent block activity; it abstains from directional price calls and does not infer exchange flows. Each emits an auditable report. The Risk agent can veto; research agents cannot force a LONG/SHORT decision.
 - `risk-manager.ts`: broker-contract-aware lot sizing using tick size, tick value, lot step, minimum/maximum lot and estimated costs. Hard cap is 1% of equity.
 - `trade-manager.ts`: deterministic trade lifecycle, partial target realization, stop handling and closure. Persistence and broker adapters are separate.
 - `backtest.ts`: chronological single-position OHLC simulation, fees/slippage inputs, conservative stop-first handling when both stop and target are touched in one candle.

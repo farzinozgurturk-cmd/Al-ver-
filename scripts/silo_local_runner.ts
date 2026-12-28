@@ -17,7 +17,8 @@ const silo = coordinateSiloV19({
   now,
   candles,
   engine,
-  kronos: input.kronosForecast
+  kronos: input.kronosForecast,
+  onchainEvidence: input.onchainEvidence
 });
 const output = {
   symbol: input.symbol,
@@ -28,6 +29,7 @@ const output = {
   engine,
   silo,
   provenance: input.provenance,
+  onchainEvidence: input.onchainEvidence ?? { status: "unavailable", provider: "mempool.space", warnings: ["No on-chain payload supplied"] },
   researchOnly: true,
   executionEnabled: false
 };

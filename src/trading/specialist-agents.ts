@@ -5,7 +5,7 @@
  */
 import type { Analysis, Candle, Direction, TimeframeSet } from "./engine";
 
-export type SpecialistAgentId = "trend" | "momentum" | "volume" | "volatility" | "fvg" | "gold" | "news" | "risk";
+export type SpecialistAgentId = "trend" | "momentum" | "volume" | "volatility" | "fvg" | "gold" | "news" | "risk" | "onchain";
 export interface AgentReport {
   agent: SpecialistAgentId;
   status: "active" | "not_applicable" | "insufficient_data";
@@ -24,6 +24,19 @@ export interface NewsEvidence {
   symbols?: string[];
   source: string;
 }
+export interface OnChainEvidence {
+  provider: string;
+  observedAt: string;
+  status: "available" | "unavailable";
+  mempool?: { transactionCount: number; virtualSize: number; totalFeeRateSatVb: number; feeHistogramBuckets: number } | null;
+  recommendedFeesSatVb?: { fastest: number; halfHour: number; hour: number; economy: number } | null;
+  tipHeight?: number | null;
+  recentBlocks?: Array<{ height: number; timestamp: number; transactionCount: number; sizeBytes: number; medianFeeSatVb: number }>;
+  averageRecentBlockIntervalSeconds?: number | null;
+  limitations?: string[];
+  warnings?: string[];
+}
+
 export interface SpecialistAgentInput {
   symbol: string;
   marketClass: "forex" | "crypto";
@@ -31,6 +44,7 @@ export interface SpecialistAgentInput {
   candles: TimeframeSet;
   analysis: Analysis;
   news?: NewsEvidence[];
+  onchain?: OnChainEvidence;
 }
 
 const report = (agent: SpecialistAgentId, now: number, direction: Direction, score: number,
@@ -113,12 +127,29 @@ function riskAgent(i: SpecialistAgentInput): AgentReport {
     : report("risk", i.now, "FLAT", 0, [], ["برنامه ریسک نامعتبر است"], "active", true);
 }
 
+function onchainAgent(i: SpecialistAgentInput): AgentReport {
+  const d = i.onchain;
+  if (!d || d.status !== "available" || !d.mempool || !d.recommendedFeesSatVb)
+    return report("onchain", i.now, "FLAT", 0, [], d?.warnings ?? ["داده معتبر آن‌چین در دسترس نیست؛ عامل بدون رأی باقی ماند"], "insufficient_data");
+  const tx = d.mempool.transactionCount, vsize = d.mempool.virtualSize;
+  const fees = d.recommendedFeesSatVb;
+  const congestion = fees.fastest >= 30 || tx >= 100000 ? "high" : fees.fastest <= 5 && tx < 30000 ? "low" : "moderate";
+  const reasons = [
+    `شبکه بیت‌کوین: ${tx.toLocaleString("en-US")} تراکنش در ممپول؛ حجم مجازی ${vsize.toLocaleString("en-US")} vB`,
+    `کارمزد پیشنهادی sat/vB: فوری ${fees.fastest}، نیم‌ساعت ${fees.halfHour}، اقتصادی ${fees.economy}`,
+    `میانگین تراکنش ۶ بلوک اخیر: ${d.recentBlocks?.length ? Math.round(d.recentBlocks.reduce((s,b)=>s+b.transactionCount,0)/d.recentBlocks.length) : "نامشخص"}`
+  ];
+  return report("onchain", i.now, "FLAT", congestion === "high" ? 70 : congestion === "low" ? 45 : 55,
+    ["منبع: " + d.provider, ...reasons],
+    ["فعالیت و ازدحام شبکه به‌تنهایی جهت قیمت را مشخص نمی‌کند؛ این عامل رأی LONG/SHORT نمی‌دهد", ...(d.limitations ?? [])], "active");
+}
+
 /** Runs every applicable specialist for each evaluation and returns an audit trail. */
 export function runSpecialistAgents(input: SpecialistAgentInput): AgentReport[] {
   if (!input.symbol.trim() || !Number.isFinite(input.now) || input.now <= 0) throw new Error("Valid symbol and timestamp are required");
   if (!input.candles.m5.length) throw new Error("Specialist agents require market candles");
   return [trendAgent(input), momentumAgent(input), volumeAgent(input), volatilityAgent(input),
-    fvgAgent(input), goldAgent(input), newsAgent(input), riskAgent(input)];
+    fvgAgent(input), goldAgent(input), newsAgent(input), riskAgent(input), onchainAgent(input)];
 }
 
 /** Apply specialist risk vetoes without allowing research agents to force a trade. */

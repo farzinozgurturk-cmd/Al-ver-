@@ -8,10 +8,8 @@
 
 ## Current SILO pipeline status
 
-The SILO coordinator and specialist agents are in the repository. The existing queue API and Kaggle worker source are also present, but the queue API currently expects a PostgreSQL-backed service and the worker expects a reachable `SILO_API_URL`; Kronos inference also expects a reachable `KRONOS_ENDPOINT`.
+The SILO coordinator and specialist agents are in the repository. The active local runner executes candles, Kronos and SILO directly in Kaggle/Colab without PostgreSQL, a hosted SILO API or a hosted Kronos endpoint. It also collects read-only Bitcoin network context (mempool pressure, fee estimates and recent block activity) through mempool.space and passes it to a ninth specialist, **On-Chain Intelligence**. This agent provides contextual network-activity evidence and explicitly abstains from LONG/SHORT: mempool congestion is not a standalone price-direction signal. It does not claim exchange-flow attribution.
 
-**Important blocker:** neither Kaggle nor Colab provides a dependable always-on public webhook/API endpoint. With Railway paused, the current TradingView → receiver → PostgreSQL queue → worker pipeline cannot run end-to-end. The existing worker notebooks must not be started until a compatible queue/API and Kronos inference endpoint are provided or replaced with an on-demand local research mode.
-
-Next implementation step: adapt the pipeline to a self-contained, on-demand Kaggle/Colab research run with durable GitHub artifacts, then validate identical runs in both environments. TradingView live intake and 24/7 processing remain disabled until a separately approved always-on host is selected.
+The older TradingView → receiver → PostgreSQL queue → worker pipeline remains inactive. Kaggle and Colab are on-demand sessions, not always-on public webhook/API hosts. TradingView live intake and 24/7 processing remain disabled until a separately approved always-on host is selected.
 
 Forex remains disabled until a broker feed and session calendar are integrated. Current analysis is research-only: no broker orders, no actual account sizing, and normalized reference equity 1 is only for risk-gate geometry.
