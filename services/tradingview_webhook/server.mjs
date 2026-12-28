@@ -13,10 +13,12 @@ export function safeEqual(a, b) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-export function normalizeAlert(input, expectedToken, now = Date.now()) {
-  if (!expectedToken || expectedToken.length < 32) throw new Error("server_token_not_configured");
+export function normalizeAlert(input, expectedToken, now = Date.now(), authEnabled = false) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("invalid_json_object");
-  if (!safeEqual(input.token, expectedToken)) throw new Error("unauthorized");
+  if (authEnabled) {
+    if (!expectedToken || expectedToken.length < 32) throw new Error("server_token_not_configured");
+    if (!safeEqual(input.token, expectedToken)) throw new Error("unauthorized");
+  }
   if (input.source !== "tradingview" || !String(input.symbol ?? "").trim() ||
       !String(input.exchange ?? "").trim() || !String(input.timeframe ?? "").trim() ||
       !String(input.alertId ?? "").trim()) throw new Error("incomplete_alert_identity");
@@ -59,9 +61,11 @@ export function createHandler({ env = process.env, fetchImpl = fetch, now = () =
   return async (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (req.method === "GET" && url.pathname === "/health") {
-      const ready = Boolean(env.TRADINGVIEW_WEBHOOK_TOKEN && env.TRADINGVIEW_WEBHOOK_TOKEN.length >= 32 &&
-        env.ALVER_SILO_INGEST_URL && allowedForwardUrl(env.ALVER_SILO_INGEST_URL) && env.ALVER_SILO_INGEST_TOKEN);
-      return send(res, ready ? 200 : 503, { ok: ready, service: "alver-tradingview-webhook", forwardingConfigured: ready, researchOnly: true });
+      const authEnabled = env.TRADINGVIEW_AUTH_ENABLED === "true";
+      const tokenReady = !authEnabled || Boolean(env.TRADINGVIEW_WEBHOOK_TOKEN && env.TRADINGVIEW_WEBHOOK_TOKEN.length >= 32);
+      const forwardingReady = Boolean(env.ALVER_SILO_INGEST_URL && allowedForwardUrl(env.ALVER_SILO_INGEST_URL) && env.ALVER_SILO_INGEST_TOKEN);
+      const ready = tokenReady && forwardingReady;
+      return send(res, ready ? 200 : 503, { ok: ready, service: "alver-tradingview-webhook", authEnabled, forwardingConfigured: forwardingReady, researchOnly: true });
     }
     if (req.method !== "POST" || url.pathname !== "/webhook")
       return send(res, 404, { error: "not_found" });
@@ -82,7 +86,7 @@ export function createHandler({ env = process.env, fetchImpl = fetch, now = () =
         raw += chunk.toString("utf8");
       }
       const payload = JSON.parse(raw);
-      const normalized = normalizeAlert(payload, env.TRADINGVIEW_WEBHOOK_TOKEN, current);
+      const normalized = normalizeAlert(payload, env.TRADINGVIEW_WEBHOOK_TOKEN, current, env.TRADINGVIEW_AUTH_ENABLED === "true");
       const previous = seen.get(normalized.alertId);
       if (previous && previous > current) return send(res, 409, { error: "duplicate_alert" });
 
