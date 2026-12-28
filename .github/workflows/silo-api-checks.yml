@@ -37,7 +37,9 @@ jobs:
         run: |
           python -m py_compile services/kaggle_worker/worker.py
           python -m py_compile services/local_runner/run_research.py
-          python -m py_compile services/local_runner/onchain_data.py\n          python -m py_compile services/local_runner/cvd_data.py\n          python -m unittest discover -s services/local_runner -p "test_cvd_data.py"
+          python -m py_compile services/local_runner/onchain_data.py
+          python -m py_compile services/local_runner/cvd_data.py
+          python -m unittest discover -s services/local_runner -p "test_cvd_data.py"
       - name: Validate Kaggle and Colab notebooks
         run: |
           python -c "import json; json.load(open('notebooks/kaggle_silo_worker.ipynb'))"
