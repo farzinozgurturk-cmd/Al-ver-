@@ -80,3 +80,11 @@ test("v1.9 SILO coordinator runs the specialist suite with the core consensus",(
  assert.ok(result.specialistAgents.some(a=>a.agent==="fvg"));
  assert.ok(result.specialistAgents.some(a=>a.agent==="gold"));
 });
+
+test("paper broker resets average entry to the fill price after a position reversal",()=>{
+ const broker=new PaperBroker(0,0);
+ broker.submit({id:"long",symbol:"BTCUSDT",side:"BUY",quantity:2,createdAt:1},100);
+ broker.submit({id:"reverse",symbol:"BTCUSDT",side:"SELL",quantity:3,createdAt:2},110);
+ const p=broker.getPosition("BTCUSDT")!;
+ assert.equal(p.quantity,-1); assert.equal(p.averageEntry,110);
+});
