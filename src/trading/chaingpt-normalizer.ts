@@ -7,6 +7,7 @@
  * per-signal confidence or venue/timeframe provenance.
  */
 import type { NormalizedExternalOpinion } from "./silo";
+import type { Direction } from "./engine";
 import type { ChainGptSignalResponse } from "./chaingpt";
 
 interface ChainGptCoin { symbol?: unknown }
@@ -49,14 +50,14 @@ export function normalizeChainGptForSilo(
     const timestamp = Date.parse(r.recordedAt);
     if (!Number.isFinite(timestamp) || timestamp > context.now || context.now - timestamp > maxAge) return [];
     const sentiment = typeof r.sentiment === "string" ? r.sentiment.toLowerCase() : "";
-    const direction = sentiment === "bullish" ? "LONG" : sentiment === "bearish" ? "SHORT" : sentiment === "neutral" ? "FLAT" : null;
+    const direction: Direction | null = sentiment === "bullish" ? "LONG" : sentiment === "bearish" ? "SHORT" : sentiment === "neutral" ? "FLAT" : null;
     if (!direction) return [];
     return [{ id: typeof r.id === "string" ? r.id : undefined, timestamp, direction }];
   }).sort((a, b) => b.timestamp - a.timestamp);
   if (!valid.length) return [];
   const latestTime = valid[0].timestamp;
   const latest = valid.filter((x) => x.timestamp === latestTime);
-  const directions = new Set(latest.map((x) => x.direction));
+  const directions = new Set<Direction>(latest.map((x) => x.direction));
   const direction = directions.size === 1 ? latest[0].direction : "FLAT";
   const observedAt = new Date(latestTime).toISOString();
   return [{
