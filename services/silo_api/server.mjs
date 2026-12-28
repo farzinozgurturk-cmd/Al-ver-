@@ -3,6 +3,8 @@ import {timingSafeEqual} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import pg from "pg";
 import {pathToFileURL} from "node:url";
+import {analyzeMarket} from "../../src/trading/engine.ts";
+import {coordinateSiloV19} from "../../src/trading/silo-v19.ts";
 const {Pool}=pg, MAX_BODY=65536, LEASE_MS=90000;
 const secretOK=(a,b)=>{if(!a||!b)return false;const x=Buffer.from(String(a)),y=Buffer.from(String(b));return x.length===y.length&&timingSafeEqual(x,y);};
 const bearer=req=>(req.headers.authorization||"").startsWith("Bearer ")?req.headers.authorization.slice(7):"";
@@ -17,6 +19,19 @@ export function normalizeAlert(v,now=Date.now()){
  if(!Number.isFinite(close)||close<=0)throw Error("invalid_close");
  if(!Number.isFinite(fired)||fired>now+30000||now-fired>300000)throw Error("stale_or_invalid_timestamp");
  return {source,externalId,payload:{...v,provider:source,symbol,timeframe,direction,close,firedAt:new Date(fired).toISOString(),receivedAt:now,researchOnly:true}};
+}
+function evaluateResearchResult(jobPayload,result,nowMs) {
+ const tf=result.timeframes;
+ if(!tf || !Array.isArray(tf.m5) || !Array.isArray(tf.h1) || !Array.isArray(tf.h4)) throw Error("worker_result_missing_timeframes");
+ const marketClass=result.marketClass, marketType=result.marketType;
+ if(!["crypto","forex"].includes(marketClass) || !["spot","perpetual","cfd"].includes(marketType)) throw Error("invalid_market_class_or_type");
+ if((marketClass==="crypto" && marketType==="cfd") || (marketClass==="forex" && marketType!=="cfd")) throw Error("market_type_mismatch");
+ const candles={m5:tf.m5,h1:tf.h1,h4:tf.h4};
+ const engine=analyzeMarket(candles,{accountEquity:1,riskPercent:0.5});
+ const input={symbol:String(jobPayload.symbol),venue:String(jobPayload.venue),marketClass,marketType,interval:String(result.interval || "5m"),now:nowMs,candles,engine};
+ if(result.kronosForecast) input.kronos=result.kronosForecast;
+ const silo=coordinateSiloV19(input);
+ return {silo,engine,provenance:{marketDataSource:result.marketDataSource || "worker-supplied",sizingReferenceEquity:1,sizingNote:"Normalized research-only reference; not the user's account equity.",evaluatedAt:new Date(nowMs).toISOString()},researchOnly:true};
 }
 export function createHandler({env=process.env,pool,now=()=>Date.now()}={}){
  if(!pool)throw Error("database_pool_required");
@@ -43,7 +58,12 @@ export function createHandler({env=process.env,pool,now=()=>Date.now()}={}){
   const m=req.method==="POST"&&url.pathname.match(/^\/v1\/jobs\/(\d+)\/complete$/);
   if(m){if(!secretOK(bearer(req),env.SILO_WORKER_TOKEN))return send(res,401,{error:"unauthorized"});
    try{const v=await body(req),workerId=String(v.workerId??"").trim();if(!workerId||!v.result||typeof v.result!=="object")return send(res,400,{error:"invalid_completion"});
-    const q=await pool.query("UPDATE silo_jobs SET status='completed',result=$3::jsonb,completed_at=NOW(),updated_at=NOW(),lease_until=NULL WHERE id=$1 AND worker_id=$2 AND status='processing' RETURNING id",[Number(m[1]),workerId,JSON.stringify({...v.result,researchOnly:true})]);
+    const owned=await pool.query("SELECT payload FROM silo_jobs WHERE id=$1 AND worker_id=$2 AND status='processing'",[Number(m[1]),workerId]);
+    if(!owned.rowCount)return send(res,409,{error:"job_not_owned_or_not_processing"});
+    let enriched;
+    try{enriched={...v.result,siloEvaluation:evaluateResearchResult(owned.rows[0].payload,v.result,now()),researchOnly:true};}
+    catch(e){return send(res,422,{error:e.message??"silo_evaluation_failed"});}
+    const q=await pool.query("UPDATE silo_jobs SET status='completed',result=$3::jsonb,completed_at=NOW(),updated_at=NOW(),lease_until=NULL WHERE id=$1 AND worker_id=$2 AND status='processing' RETURNING id",[Number(m[1]),workerId,JSON.stringify(enriched)]);
     return q.rowCount?send(res,200,{completed:true,jobId:q.rows[0].id,researchOnly:true}):send(res,409,{error:"job_not_owned_or_not_processing"});
    }catch{return send(res,400,{error:"completion_failed"});}
   }
