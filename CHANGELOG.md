@@ -74,3 +74,9 @@
 - Added shared run metadata, runtime-specific report locations and rules for fair cross-runtime comparison.
 - Documented Colab's use of the existing Kaggle notebook as a starting point, with portability validation still required.
 - No Kaggle or Colab session was launched; actual runtime compatibility, GPU availability and inference remain unverified.
+
+## 1.14 — Three-environment workflow: Kaggle, Colab and Codespaces
+- Clarified GitHub Codespaces as the interactive development, debugging and test environment.
+- Separated Codespaces work from GPU-oriented Kronos batch inference in Kaggle and Colab.
+- Added task ownership, Git-based handoff, idle-resource and secret-handling rules.
+- No Codespace was created or billed; no paid usage was enabled. Runtime executions remain unverified.
