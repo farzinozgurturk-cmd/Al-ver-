@@ -86,3 +86,10 @@
 - Added a strict downstream forwarding contract: TradingView alerts are acknowledged only after the configured SILO ingestion endpoint accepts them.
 - Added service deployment instructions and automated Node.js tests in GitHub Actions.
 - The receiver is source-only and not deployed. A SILO HTTP ingestion route, its server-side credentials, a public HTTPS host and a TradingView alert configuration are still required. No order execution is enabled.
+
+
+## 1.16 — TradingView authentication temporarily disabled
+- Disabled TradingView-facing token authentication by default, as requested; it can be re-enabled explicitly with `TRADINGVIEW_AUTH_ENABLED=true`.
+- Kept payload validation, timestamp freshness, request-size limits, per-IP rate limiting, duplicate protection and the separate receiver-to-SILO bearer credential.
+- Updated the alert JSON example and tests for both default-off and opt-in authentication modes.
+- Public deployment remains blocked pending protected HTTPS hosting and a real SILO ingestion endpoint; no live TradingView connection or order execution is enabled.
