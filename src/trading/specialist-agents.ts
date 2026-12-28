@@ -28,10 +28,10 @@ export interface OnChainEvidence {
   provider: string;
   observedAt: string;
   status: "available" | "unavailable";
-  mempool?: { transactionCount: number; virtualSize: number; totalFeeRateSatVb: number; feeHistogramBuckets: number } | null;
+  mempool?: { transactionCount: number; virtualSize: number; totalFeesBtc: number; feeHistogramBuckets: number } | null;
   recommendedFeesSatVb?: { fastest: number; halfHour: number; hour: number; economy: number } | null;
   tipHeight?: number | null;
-  recentBlocks?: Array<{ height: number; timestamp: number; transactionCount: number; sizeBytes: number; medianFeeSatVb: number }>;
+  recentBlocks?: Array<{ height: number; timestamp: number; transactionCount: number; sizeBytes: number; medianFeeSatVb?: number; averageFeeSatVb?: number }>;
   averageRecentBlockIntervalSeconds?: number | null;
   limitations?: string[];
   warnings?: string[];
