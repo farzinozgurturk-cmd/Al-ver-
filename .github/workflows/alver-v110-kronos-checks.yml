@@ -1,0 +1,27 @@
+name: Al ver v1.10 Kronos seven-timeframe checks
+
+on:
+  push:
+    branches: [main, v1.10-kronos-seven-timeframes]
+    paths:
+      - "src/trading/forecast-timeframes.ts"
+      - "src/trading/forecast-timeframes.test.ts"
+      - ".github/workflows/alver-v110-kronos-checks.yml"
+  pull_request:
+    paths:
+      - "src/trading/forecast-timeframes.ts"
+      - "src/trading/forecast-timeframes.test.ts"
+      - ".github/workflows/alver-v110-kronos-checks.yml"
+
+jobs:
+  timeframe-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Type-check timeframe scheduler
+        run: npx --yes --package typescript tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM src/trading/forecast-timeframes.ts
+      - name: Test seven timeframe scheduling
+        run: npx --yes --package tsx tsx --test src/trading/forecast-timeframes.test.ts
