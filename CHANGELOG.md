@@ -5,6 +5,7 @@
 - Added Binance spot/perpetual endpoint selection; Forex is explicitly rejected pending broker feed and session-calendar support.
 - Added integration contract test and Python syntax validation in GitHub Actions.
 - Research sizing uses a normalized reference equity of 1, not the user's account balance; no trade execution is implemented.
+- GitHub Actions validation passed: SILO Node/TypeScript integration tests and Python worker syntax check (run 52389992171).
 - Railway/PostgreSQL and Kronos remain undeployed; no service, database, domain, secret or paid usage was created.
 
 ## 1.18 — SILO API and durable Kaggle queue
