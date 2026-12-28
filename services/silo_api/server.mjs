@@ -2,6 +2,7 @@ import http from "node:http";
 import {timingSafeEqual} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import pg from "pg";
+import {pathToFileURL} from "node:url";
 const {Pool}=pg, MAX_BODY=65536, LEASE_MS=90000;
 const secretOK=(a,b)=>{if(!a||!b)return false;const x=Buffer.from(String(a)),y=Buffer.from(String(b));return x.length===y.length&&timingSafeEqual(x,y);};
 const bearer=req=>(req.headers.authorization||"").startsWith("Bearer ")?req.headers.authorization.slice(7):"";
@@ -30,6 +31,7 @@ export function createHandler({env=process.env,pool,now=()=>Date.now()}={}){
    }catch(e){return send(res,e.status??400,{error:e.message??"invalid_request"});}
   }
   if(req.method==="POST"&&url.pathname==="/v1/jobs/claim"){
+   await pool.query("UPDATE silo_jobs SET status='failed',updated_at=NOW(),last_error=COALESCE(last_error,'lease_expired_max_attempts') WHERE status='processing' AND lease_until<NOW() AND attempts>=max_attempts");
    if(!secretOK(bearer(req),env.SILO_WORKER_TOKEN))return send(res,401,{error:"unauthorized"});
    try{const v=await body(req),workerId=String(v.workerId??"").trim();if(!workerId||workerId.length>100)return send(res,400,{error:"invalid_worker_id"});
     const q=await pool.query(`WITH candidate AS (SELECT id FROM silo_jobs WHERE attempts<max_attempts AND (status='queued' OR (status='processing' AND lease_until<NOW())) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1)
@@ -45,6 +47,8 @@ export function createHandler({env=process.env,pool,now=()=>Date.now()}={}){
     return q.rowCount?send(res,200,{completed:true,jobId:q.rows[0].id,researchOnly:true}):send(res,409,{error:"job_not_owned_or_not_processing"});
    }catch{return send(res,400,{error:"completion_failed"});}
   }
+  const resultMatch=req.method==="GET"&&url.pathname.match(/^\\/v1\\/jobs\\/(\\d+)$/);
+  if(resultMatch){if(!secretOK(bearer(req),env.SILO_INGEST_TOKEN))return send(res,401,{error:"unauthorized"});try{const q=await pool.query("SELECT id,status,result,attempts,created_at,completed_at FROM silo_jobs WHERE id=$1",[Number(resultMatch[1])]);return q.rowCount?send(res,200,{job:q.rows[0],researchOnly:true}):send(res,404,{error:"job_not_found"});}catch{return send(res,500,{error:"result_lookup_failed"});}}
   return send(res,404,{error:"not_found"});
  };
 }
@@ -53,7 +57,7 @@ export async function createPool(env=process.env){
  const pool=new Pool({connectionString:env.DATABASE_URL,ssl:env.PGSSL==="disable"?false:{rejectUnauthorized:false},max:5});
  await pool.query(await readFile(new URL("./schema.sql",import.meta.url),"utf8"));return pool;
 }
-if(process.argv[1]&&new URL(import.meta.url).pathname===process.argv[1]){
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const pool=await createPool(),server=http.createServer(createHandler({pool})),port=Number(process.env.PORT??8080);
  server.listen(port,"0.0.0.0",()=>console.log("Al ver SILO API listening on "+port));
  const stop=async()=>{server.close();await pool.end();};process.on("SIGTERM",stop);process.on("SIGINT",stop);
