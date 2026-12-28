@@ -12,11 +12,11 @@ MARKET_CLASS=os.environ.get("ALVER_MARKET_CLASS","crypto").lower()
 MARKET_TYPE=os.environ.get("ALVER_MARKET_TYPE","spot").lower()
 POLL_SECONDS=int(os.environ.get("SILO_POLL_SECONDS","15"))
 HEADERS={"Authorization":"Bearer "+WORKER_TOKEN,"Content-Type":"application/json"}
-BINANCE="https://api.binance.com/api/v3/klines"
+BINANCE_SPOT="https://api.binance.com/api/v3/klines"\nBINANCE_FUTURES="https://fapi.binance.com/fapi/v1/klines"
 INTERVALS={"5m":"5m","5":"5m","1h":"1h","60":"1h","4h":"4h","240":"4h"}
 
 def candles(symbol, interval, count=450):
-    rows=requests.get(BINANCE,params={"symbol":symbol,"interval":interval,"limit":count},timeout=30).json()
+    endpoint=BINANCE_FUTURES if MARKET_TYPE=="perpetual" else BINANCE_SPOT\n    response=requests.get(endpoint,params={"symbol":symbol,"interval":interval,"limit":count},timeout=30)\n    response.raise_for_status()\n    rows=response.json()
     if not isinstance(rows,list) or len(rows)<400: raise RuntimeError("Insufficient Binance candles for "+interval)
     now_ms=int(time.time()*1000)
     # Exclude the currently forming candle.
