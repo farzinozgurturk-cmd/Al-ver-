@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { calculateBrokerPositionSize } from "./risk-manager";
+import { createManagedTrade, updateManagedTrade } from "./trade-manager";
+import { runChronologicalBacktest } from "./backtest";
+import { runSpecialistAgents, applySpecialistSafetyGate } from "./specialist-agents";
+
+const candles = Array.from({length:60},(_,i)=>({time:i*300000+1,open:100+i,high:102+i,low:99+i,close:101+i,volume:1000}));
+const analysis = {
+ direction:"LONG" as const, score:90, reasons:[], warnings:[],
+ plan:{direction:"LONG" as const,entry:160,stopLoss:150,targets:[170,180,190],riskAmount:5,riskPerUnit:10,positionUnits:.5,rewardRisk:[1,2,3]},
+ indicators:{m5:{ema9:160,ema21:155,rsi14:60,atr14:1},h1:{ema20:150,ema50:140,rsi14:60},h4:{ema20:145,ema50:135,rsi14:60}}
+};
+test("risk manager sizes broker lots under the 1% cap",()=>{
+ const r=calculateBrokerPositionSize({equity:10000,riskPercent:0.5,entry:1.1,stopLoss:1.09,
+  contract:{symbol:"EURUSD",tickSize:.0001,tickValuePerLot:10,lotStep:.01,minLot:.01,maxLot:100}});
+ assert.equal(r.approved,true); assert.ok(r.actualRiskPercent<=0.5);
+});
+test("trade manager realizes partial targets and closes remaining size at final target",()=>{
+ const t=createManagedTrade({id:"t1",symbol:"BTCUSDT",direction:"LONG",entry:100,stopLoss:90,targets:[110,120],openedAt:1});
+ const p=updateManagedTrade(t,110,2,.5);
+ assert.equal(p.trade.status,"partial"); assert.equal(p.trade.remainingFraction,.5);
+ const done=updateManagedTrade(p.trade,120,3);
+ assert.equal(done.trade.status,"closed"); assert.equal(done.trade.remainingFraction,0);
+ assert.equal(done.trade.realizedR,1.5);
+});
+test("backtest uses stop-first conservative handling when stop and target touch together",()=>{
+ const rows=[
+  {time:1,open:100,high:101,low:99,close:100,volume:1},
+  {time:2,open:100,high:112,low:88,close:105,volume:1},
+  {time:3,open:100,high:101,low:99,close:100,volume:1}
+ ];
+ const r=runChronologicalBacktest(rows,()=>({direction:"LONG",stopDistance:10,targetDistance:10}));
+ assert.equal(r.trades.length,1); assert.equal(r.trades[0].netR,-1);
+});
+test("specialist agents execute and risk veto prevents a directional core decision",()=>{
+ const agents=runSpecialistAgents({symbol:"XAUUSD",marketClass:"forex",now:999999999,
+  candles:{m5:candles,h1:candles,h4:candles},analysis,news:[]});
+ assert.equal(agents.length,8); assert.ok(agents.some(a=>a.agent==="gold"));
+ const gated=applySpecialistSafetyGate({decision:"LONG" as const,warnings:[]},
+  agents.map(a=>a.agent==="risk"?{...a,veto:true}:a));
+ assert.equal(gated.decision,"NO_TRADE");
+});
