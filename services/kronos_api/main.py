@@ -34,6 +34,7 @@ class ForecastRequest(BaseModel):
     marketClass: Literal["crypto", "forex"]
     interval: str = Field(min_length=1, max_length=16)
     history: list[Candle] = Field(min_length=LOOKBACK_MIN, max_length=LOOKBACK_MAX)
+    historyIsClosed: Literal[True]
     futureTimestamps: list[int] = Field(min_length=3, max_length=3)
     predictionLength: Literal[3] = 3
 
@@ -53,6 +54,10 @@ class ForecastResponse(BaseModel):
     researchOnly: Literal[True] = True
 
 def _validate_request(data: ForecastRequest) -> None:
+    if data.marketClass == "crypto" and data.marketType == "cfd":
+        raise HTTPException(422, "Crypto marketType must be spot or perpetual")
+    if data.marketClass == "forex" and data.marketType != "cfd":
+        raise HTTPException(422, "Forex marketType must be cfd")
     candles = data.history
     for i, candle in enumerate(candles):
         if candle.high < max(candle.open, candle.close, candle.low):
