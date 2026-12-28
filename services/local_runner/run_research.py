@@ -90,15 +90,15 @@ def main():
     print("Loading pinned Kronos source and resolving immutable model revisions...")
     predictor, model_rev, tokenizer_rev, device = load_kronos()
     kforecast = forecast(predictor, history, interval, model_rev, tokenizer_rev)
-    from onchain_data import collect_onchain_context
+    from onchain_data import collect_onchain_context\n    from cvd_data import collect_cvd
     print("Collecting read-only Bitcoin network context from mempool.space...")
-    onchain_evidence = collect_onchain_context()
+    onchain_evidence = collect_onchain_context()\n    print("Collecting free Binance raw-trade CVD...")\n    cvd_evidence = collect_cvd(symbol, market_type)
     payload = {"symbol": symbol, "venue":"BINANCE", "marketType":market_type,
                "interval":interval, "timeframes":frames, "kronosForecast":kforecast,
-               "onchainEvidence": onchain_evidence,
+               "onchainEvidence": onchain_evidence, "cvdEvidence": cvd_evidence,
                "provenance":{"marketDataSource":"Binance public "+market_type+" OHLCV",
                  "kronosSourceCommit":KRONOS_COMMIT,"kronosModelRevision":model_rev,
-                 "kronosTokenizerRevision":tokenizer_rev,"device":device,
+                 "kronosTokenizerRevision":tokenizer_rev,"device":device,"cvdSource":"Binance public aggregate trades",
                  "dataFetchedAt":datetime.now(timezone.utc).isoformat()}}
     cmd = ["npx", "--yes", "tsx", str(ROOT / "scripts/silo_local_runner.ts")]
     result = subprocess.run(cmd, input=json.dumps(payload), text=True, capture_output=True, cwd=ROOT)
