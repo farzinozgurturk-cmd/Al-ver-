@@ -21,11 +21,12 @@ export function normalizeTradingViewAlert(input: unknown, expectedToken: string,
   if (p.source !== "tradingview" || !p.symbol?.trim() || !p.exchange?.trim() || !p.timeframe?.trim() || !p.alertId?.trim())
     throw new Error("TradingView alert identity is incomplete");
   if (!["LONG", "SHORT", "FLAT"].includes(p.direction ?? "")) throw new Error("Unsupported alert direction");
-  if (typeof p.close !== "number" || !Number.isFinite(p.close) || p.close <= 0) throw new Error("Invalid alert close price");
+  const close = typeof p.close === "number" ? p.close : Number(p.close);
+  if (!Number.isFinite(close) || close <= 0) throw new Error("Invalid alert close price");
   const fired = Date.parse(p.firedAt ?? "");
   if (!Number.isFinite(fired) || fired > now + 30_000 || now - fired > maxAgeMs) throw new Error("TradingView alert is stale or has an invalid timestamp");
   return { provider: "tradingview", symbol: p.symbol, venue: p.exchange, timeframe: p.timeframe,
-    direction: p.direction as TradingViewDirection, close: p.close, alertId: p.alertId,
+    direction: p.direction as TradingViewDirection, close, alertId: p.alertId,
     firedAt: new Date(fired).toISOString(), strategy: p.strategy, receivedAt: now, researchOnly: true };
 }
 export const TRADINGVIEW_ALERT_TEMPLATE = JSON.stringify({
