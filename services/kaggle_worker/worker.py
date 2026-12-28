@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Kaggle/Colab queue worker for Al ver. Research-only; never places orders."""
+# Forex is intentionally blocked until broker candles and a session calendar are integrated.
 import os, time, requests, pandas as pd
 from datetime import datetime, timezone
 
