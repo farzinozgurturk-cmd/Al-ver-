@@ -1,6 +1,6 @@
 /**
  * Al ver v1.9 — integrated SILO coordinator.
- * Runs the base consensus and all eight specialist agents on each cycle.
+ * Runs the base consensus and all nine specialist agents on each cycle.
  * Specialist risk veto can downgrade a trade; no research agent can force entry.
  */
 import { coordinateSilo, type SiloInput, type SiloResult } from "./silo";
