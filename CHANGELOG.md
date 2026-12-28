@@ -14,6 +14,11 @@
 - Added implementation notes and explicit live-data/backtest integration requirements.
 - Not yet connected to Floot's user interface or a live execution venue; no live orders are placed.
 
-## 1.2 — Planned
+## 1.2 — ChainGPT secondary analyst adapter
 
-Second update after 1.1. Add only changes that are actually implemented and committed.
+- Added a server-side adapter for ChainGPT's documented AI Signal API.
+- Added filters for chain, sentiment, tags and time range, plus pagination.
+- Capped the default request at 10 signals to limit credit usage.
+- Added API-key safety rules and documented that credentials must remain server-side.
+- ChainGPT outputs are research-only and cannot directly trigger orders.
+- Live API connection, Floot backend integration, and comparative accuracy tests remain pending.
