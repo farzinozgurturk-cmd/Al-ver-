@@ -39,13 +39,13 @@ if longEntry and strategy.position_size <= 0
     longStop := close - atrValue * atrStop
     longTarget := close + (close - longStop) * rewardRisk
     strategy.entry("LONG", strategy.long,
-      alert_message='{"provider":"tradingview","alertId":"{{strategy.order.id}}-{{time}}","symbol":"{{ticker}}","timeframe":"{{interval}}","direction":"LONG","close":"{{close}}","firedAt":"{{timenow}}"}')
+      alert_message='{"source":"tradingview","alertId":"{{strategy.order.id}}-{{time}}","symbol":"{{ticker}}","exchange":"{{exchange}}","timeframe":"{{interval}}","direction":"LONG","close":"{{close}}","firedAt":"{{timenow}}","strategy":"استراتژی روند-مومنتوم بیت‌کوین"}')
 
 if shortEntry and strategy.position_size >= 0
     shortStop := close + atrValue * atrStop
     shortTarget := close - (shortStop - close) * rewardRisk
     strategy.entry("SHORT", strategy.short,
-      alert_message='{"provider":"tradingview","alertId":"{{strategy.order.id}}-{{time}}","symbol":"{{ticker}}","timeframe":"{{interval}}","direction":"SHORT","close":"{{close}}","firedAt":"{{timenow}}"}')
+      alert_message='{"source":"tradingview","alertId":"{{strategy.order.id}}-{{time}}","symbol":"{{ticker}}","exchange":"{{exchange}}","timeframe":"{{interval}}","direction":"SHORT","close":"{{close}}","firedAt":"{{timenow}}","strategy":"استراتژی روند-مومنتوم بیت‌کوین"}')
 
 if strategy.position_size > 0 and not na(longStop)
     strategy.exit("LONG-EXIT", "LONG", stop=longStop, limit=longTarget)
