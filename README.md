@@ -1,16 +1,16 @@
 ## Four-part operating architecture — Kaggle + Railway + Colab + Codespaces
 
-The current target architecture uses four distinct environments:
-
-- **Kaggle:** primary AI/research compute center for Kronos inference and GPU-heavy analysis when sessions are available; it is not a guaranteed 24/7 host.
-- **Railway:** intended always-on host for the SILO control plane, APIs, TradingView receiver, durable PostgreSQL queue and persistent service endpoints.
-- **Google Colab:** secondary compute and fallback when Kaggle is unavailable.
+- **Kaggle:** primary on-demand AI/research worker for Kronos; not a guaranteed 24/7 host.
+- **Railway:** intended always-on host for SILO APIs, TradingView receiver and PostgreSQL durable queue.
+- **Google Colab:** secondary compute/fallback using the same worker contract.
 - **GitHub Codespaces:** development, debugging and tests.
 
-GitHub remains the shared source of truth and audit history, not a fifth runtime. Core SILO must continue operating if Kaggle or Colab disconnects.
+GitHub is the source of truth and audit history. Core SILO must continue operating if Kaggle or Colab disconnects.
 
-### SILO API + worker queue
+### SILO → Kaggle → Kronos → SILO pipeline
 
-The initial SILO API and PostgreSQL-backed job queue are implemented under `services/silo_api/`. TradingView receiver-to-SILO intake, idempotent enqueue, lease-based Kaggle/Colab job claims, completion and result lookup are provided. The Kaggle polling notebook, Kronos inference adapter and integration of worker results into `coordinateSiloV19` remain pending. The system is not yet a live end-to-end feed.
+The SILO API and PostgreSQL queue are implemented under `services/silo_api/`. The Kaggle worker is in `services/kaggle_worker/worker.py`, with launch notebook `notebooks/kaggle_silo_worker.ipynb`. It fetches closed Binance crypto candles for 5m/1h/4h, requests a three-candle Kronos forecast, and returns both to the API. The API runs `analyzeMarket` and `coordinateSiloV19` including the eight specialist agents, then persists the research result. Forex worker support remains disabled until a broker feed and session calendar are configured.
 
-No Railway deployment, PostgreSQL provisioning, public domain or paid usage was started. Deployment requires explicit approval. See `docs/silo-api-kaggle-queue-v1.0.md` and `docs/research-runtimes-kaggle-colab-codespaces-v1.0.md`.
+**Not live yet:** Railway API/PostgreSQL and Kronos inference are not deployed; Kaggle secrets are not configured and the notebook has not been run. A normalized reference equity of 1 is used only for research risk-gate geometry, not account sizing. No broker orders are supported.
+
+No Railway deployment, PostgreSQL provisioning, public domain or paid usage was started. Deployment requires explicit approval. See `docs/silo-api-kaggle-queue-v1.0.md`.
