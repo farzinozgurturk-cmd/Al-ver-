@@ -23,7 +23,8 @@ export interface NormalizedExternalOpinion {
   provider: "chaingpt" | "other";
   symbol: string;
   venue: string;
-  marketType: "spot" | "perpetual";
+  marketClass: "crypto" | "forex";
+  marketType: "spot" | "perpetual" | "cfd";
   interval: string;
   direction: Direction;
   confidence: number;
@@ -42,7 +43,8 @@ export interface SiloConfig {
 export interface SiloInput {
   symbol: string;
   venue: string;
-  marketType: "spot" | "perpetual";
+  marketClass: "crypto" | "forex";
+  marketType: "spot" | "perpetual" | "cfd";
   interval: string;
   now: number;
   candles: TimeframeSet;
@@ -60,7 +62,7 @@ export interface SiloResult {
   specialists: SpecialistReport[];
   plan?: TradePlan;
   audit: {
-    symbol: string; venue: string; marketType: "spot" | "perpetual"; interval: string;
+    symbol: string; venue: string; marketClass: "crypto" | "forex"; marketType: "spot" | "perpetual" | "cfd"; interval: string;
     evaluatedAt: string; activeSpecialists: number; directionalVotes: number;
     longWeight: number; shortWeight: number; abstainWeight: number;
     engineDirection: Direction; kronosUsed: boolean; externalOpinionsUsed: number;
@@ -113,7 +115,7 @@ function externalSpecialist(input: SiloInput, maxAgeMs: number, maxConfidence: n
   const opinions: Array<{ direction: Direction; confidence: number; source: string }> = [];
   if (input.kronos) {
     const k = input.kronos;
-    const identity = k.symbol === input.symbol && k.venue === input.venue && k.marketType === input.marketType && k.interval === input.interval;
+    const identity = k.symbol === input.symbol && k.venue === input.venue && k.marketClass === input.marketClass && k.marketType === input.marketType && k.interval === input.interval;
     const generated = Date.parse(k.generatedAt);
     const lastInput = lastCandleTimeForInterval(input);
     const first = k.forecast[0]?.close, last = k.forecast[k.forecast.length - 1]?.close;
@@ -126,7 +128,7 @@ function externalSpecialist(input: SiloInput, maxAgeMs: number, maxConfidence: n
   }
   for (const o of input.externalOpinions ?? []) {
     const observed = Date.parse(o.observedAt), expires = Date.parse(o.validUntil);
-    const matches = o.symbol === input.symbol && o.venue === input.venue && o.marketType === input.marketType && o.interval === input.interval;
+    const matches = o.symbol === input.symbol && o.venue === input.venue && o.marketClass === input.marketClass && o.marketType === input.marketType && o.interval === input.interval;
     if (matches && Number.isFinite(observed) && Number.isFinite(expires) && input.now >= observed &&
         input.now <= expires && input.now - observed <= maxAgeMs) {
       opinions.push({ direction: o.direction, confidence: clamp(o.confidence, 0, maxConfidence),
@@ -189,7 +191,7 @@ export function coordinateSilo(input: SiloInput): SiloResult {
   return {
     decision, score, confidence: Math.round(clamp(score * risk.confidence / 100, 0, 100)),
     reasons, warnings, specialists, plan: decision === "NO_TRADE" ? undefined : input.engine.plan,
-    audit: { symbol: input.symbol, venue: input.venue, marketType: input.marketType, interval: input.interval,
+    audit: { symbol: input.symbol, venue: input.venue, marketClass: input.marketClass, marketType: input.marketType, interval: input.interval,
       evaluatedAt: new Date(input.now).toISOString(),
       activeSpecialists: specialists.filter(x => x.role === "risk" || x.confidence > 0).length,
       directionalVotes: directional.length, longWeight, shortWeight, abstainWeight,
