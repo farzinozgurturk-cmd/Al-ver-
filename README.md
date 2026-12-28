@@ -58,4 +58,19 @@ The repository does not yet contain the original Floot app source. Existing adap
 
 All forecasts are research-only. No order placement is implemented. A model forecast is not a guaranteed future price or calibrated confidence interval. Validate with chronological walk-forward data and paper trading before considering any strategy use. Never expose API keys or MT5 credentials to the client. Never use raw positionUnits as broker lots without contract metadata.
 
-\n## v1.9 — specialist agents and trading foundations (draft branch)\n\n- `src/trading/specialist-agents.ts`: eight callable specialist reports — trend, momentum, volume, volatility, FVG, Gold, News and Risk. Risk may veto; research agents cannot force a trade.\n- `src/trading/risk-manager.ts`: contract-aware position sizing with a hard maximum 1% risk cap.\n- `src/trading/trade-manager.ts`: partial exits, stop handling and trade lifecycle state transitions.\n- `src/trading/backtest.ts`: chronological OHLC backtest harness with fees/slippage and conservative stop-first handling.\n- `src/trading/paper-trading.ts`: simulated in-memory paper broker.\n- `src/trading/strategy-review.ts`: candidate review gate; no automatic strategy promotion.\n- `src/trading/automation.ts`: non-overlapping research scheduler; no order execution.\n- `src/trading/api-gateway.ts`, `observability.ts`, `storage-ports.ts`: security, monitoring and persistence boundaries.\n- `src/trading/dashboard.ts`: dashboard view-model contracts; existing forecast display remains the three-candle data contract.\n- `db/migrations/001_alver_journal.sql`: additive PostgreSQL journal schema.\n\nThis v1.9 source implementation was merged into main after successful TypeScript checks and component tests (GitHub Actions run 52355507244). It is not deployed or connected to the running Floot application. PostgreSQL/Redis, market providers, MT5 bridge, news/calendar provider, Kronos hosting, persistent scheduler, dashboard rendering in Floot and paper-trading validation still require configuration/deployment. The paper broker is in-memory simulation only; the gateway's rate-limit state is single-process. No live broker order execution is included.\n
+
+## v1.9 — specialist agents and trading foundations
+
+- `src/trading/silo-v19.ts`: integrated coordinator that runs the base SILO consensus plus all eight specialist agents on each evaluation; Risk can veto a trade.
+- `src/trading/specialist-agents.ts`: eight callable specialist reports — trend, momentum, volume, volatility, FVG, Gold, News and Risk. Risk may veto; research agents cannot force a trade.
+- `src/trading/risk-manager.ts`: contract-aware position sizing with a hard maximum 1% risk cap.
+- `src/trading/trade-manager.ts`: partial exits, stop handling and trade lifecycle state transitions.
+- `src/trading/backtest.ts`: chronological OHLC backtest harness with fees/slippage and conservative stop-first handling.
+- `src/trading/paper-trading.ts`: simulated in-memory paper broker.
+- `src/trading/strategy-review.ts`: candidate review gate; no automatic strategy promotion.
+- `src/trading/automation.ts`: non-overlapping research scheduler; no order execution.
+- `src/trading/api-gateway.ts`, `observability.ts`, `storage-ports.ts`: security, monitoring and persistence boundaries.
+- `src/trading/dashboard.ts`: dashboard view-model contracts; existing forecast display remains the three-candle data contract.
+- `db/migrations/001_alver_journal.sql`: additive PostgreSQL journal schema.
+
+This v1.9 source implementation was merged into main after successful TypeScript checks and component tests (GitHub Actions run 52355507244). It is not deployed or connected to the running Floot application. PostgreSQL/Redis, market providers, MT5 bridge, news/calendar provider, Kronos hosting, persistent scheduler, dashboard rendering in Floot and paper-trading validation still require configuration/deployment. The paper broker is in-memory simulation only; the gateway's rate-limit state is single-process. No live broker order execution is included.
