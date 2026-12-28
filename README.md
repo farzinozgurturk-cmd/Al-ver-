@@ -10,11 +10,13 @@ Al ver is a dual-market research and trading-analysis project for **Forex and Cr
 - `src/trading/kronos.ts`: server-side contract for a separately hosted Kronos inference service.
 - `src/trading/market-data.ts`: read-only dual-market data boundary; CCXT-compatible crypto feed and authenticated MT5 read-only bridge client; news/calendar provider interfaces.
 - `src/trading/learning.ts`: separate Forex/Crypto outcome metrics and review gate; no automatic live strategy changes.
-- Architecture and rollout plan: `docs/silo-v1.5-dual-market.md`.
+- `src/trading/tradingview.ts`: validates and normalizes TradingView webhook alerts as research-only inputs; no order placement.
+- MT5/TradingView deployment and broker eligibility: `docs/mt5-tradingview-setup-v1.6.md`.
+- Dual-market architecture: `docs/silo-v1.5-dual-market.md`.
 
 ## Market separation
 
-- **Forex:** MT5 candles, economic calendar and news. Requires a separately deployed read-only MT5 bridge and a configured news/calendar provider.
+- **Forex:** MT5 candles, economic calendar and news. Requires a separately deployed read-only MT5 bridge and configured news/calendar provider.
 - **Crypto:** CCXT-compatible exchange data for spot/perpetual markets; OHLCV and optional order book, funding and open interest depending on venue support.
 - Keep symbols, venue identity, contract metadata, risk, strategy versions and learning records separate for each market class.
 
@@ -33,6 +35,7 @@ The working application remains in Floot:
 - `1.3` — Kronos secondary analyst adapter contract
 - `1.4` — SILO central decision coordinator
 - `1.5` — dual-market Forex/Crypto data and learning foundations
+- `1.6` — TradingView alert intake and MT5/TradingView deployment guide
 
 ## Safety
 
