@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse, json
 from pathlib import Path
 import pandas as pd
-from main import PREDICTION_LENGTH, load_predictor, _inference_lock
+from main import PREDICTION_LENGTH, MODEL_ID, MODEL_GIT_COMMIT, load_predictor, _inference_lock
 
 def _predict(history, future_times):
     predictor = load_predictor()
@@ -16,6 +16,7 @@ def _predict(history, future_times):
             T=1.0, top_p=0.9, sample_count=1, verbose=False)
 
 def evaluate(csv_path: str, output_path: str, lookback: int = 400, stride: int = 10, max_windows: int = 100):
+    if stride < 1 or max_windows < 1: raise ValueError("stride and max_windows must be positive")
     frame = pd.read_csv(csv_path)
     required = {"timestamp", "open", "high", "low", "close", "volume"}
     missing = required - set(frame.columns)
@@ -46,7 +47,8 @@ def evaluate(csv_path: str, output_path: str, lookback: int = 400, stride: int =
         prev = float(frame.iloc[r["windowEnd"]-1]["close"])
         actual_move, predicted_move = r["actual"]["close"]-prev, r["predicted"]["close"]-prev
         hits.append((actual_move == 0 and predicted_move == 0) or actual_move*predicted_move > 0)
-    metrics = {"windows":len(starts), "forecastCandles":len(records),
+    metrics = {"model":MODEL_ID, "modelSourceCommit":MODEL_GIT_COMMIT,
+        "windows":len(starts), "forecastCandles":len(records),
         "mae":{k:sum(v)/len(v) if v else None for k,v in errors.items()},
         "closeDirectionAccuracy":sum(hits)/len(hits) if hits else None,
         "method":"chronological walk-forward; future rows are not passed into each prediction",
