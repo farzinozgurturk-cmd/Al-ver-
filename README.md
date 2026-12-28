@@ -74,3 +74,12 @@ All forecasts are research-only. No order placement is implemented. A model fore
 - `db/migrations/001_alver_journal.sql`: additive PostgreSQL journal schema.
 
 This v1.9 source implementation was merged into main after successful TypeScript checks and component tests (GitHub Actions run 52355507244). It is not deployed or connected to the running Floot application. PostgreSQL/Redis, market providers, MT5 bridge, news/calendar provider, Kronos hosting, persistent scheduler, dashboard rendering in Floot and paper-trading validation still require configuration/deployment. The paper broker is in-memory simulation only; the gateway's rate-limit state is single-process. No live broker order execution is included.
+
+
+## TradingView webhook receiver — v1.15
+
+- A Node.js 22 receiver is available at `services/tradingview_webhook/`.
+- It validates the TradingView token, alert identity, direction, price and freshness; enforces request-size/rate limits; and forwards only to a configured HTTPS SILO ingestion URL.
+- The receiver returns HTTP 202 only after the downstream SILO endpoint accepts the alert. It is research-only and cannot place orders.
+- Automated receiver tests: [GitHub Actions](https://github.com/farzinozgurturk-cmd/Al-ver-/actions/workflows/tradingview-webhook-checks.yml).
+- **Not live yet:** no SILO HTTP ingestion route is deployed, no public HTTPS webhook URL exists, and no TradingView alert has been configured. Do not enter a webhook URL in TradingView until deployment and an end-to-end test are complete.
