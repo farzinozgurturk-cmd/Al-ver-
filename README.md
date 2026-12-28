@@ -10,6 +10,8 @@ Al ver is a dual-market research and trading-analysis project for **Forex and Cr
 - src/trading/kronos.ts: server-side adapter for exactly three Kronos forecast candles (400–512 historical bars).
 - services/kronos_api/: FastAPI inference service, pinned upstream Kronos source, container recipe and walk-forward OHLC evaluation script.
 - src/trading/forecast-display.ts: chart-ready separation of observed candles from the three forecast candles.
+- src/trading/forecast-times.ts: continuous Crypto timestamps and session-calendar-based Forex timestamps.
+- Implementation and deployment plan: docs/three-candle-forecast-v1.7.md.
 - src/trading/market-data.ts: read-only dual-market data boundary; CCXT-compatible crypto feed and authenticated MT5 read-only bridge client; news/calendar provider interfaces.
 - src/trading/learning.ts: separate Forex/Crypto outcome metrics and review gate; no automatic live strategy changes.
 - src/trading/tradingview.ts: validates TradingView webhook alerts as research-only inputs; no order placement.
