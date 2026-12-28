@@ -91,14 +91,26 @@ def main():
     predictor, model_rev, tokenizer_rev, device = load_kronos()
     kforecast = forecast(predictor, history, interval, model_rev, tokenizer_rev)
     from onchain_data import collect_onchain_context
+    from cvd_data import collect_cvd
     print("Collecting read-only Bitcoin network context from mempool.space...")
     onchain_evidence = collect_onchain_context()
+    print("Collecting free Binance raw-trade CVD...")
+    try:
+        cvd_evidence = collect_cvd(symbol, market_type)
+    except Exception as exc:
+        cvd_evidence = {"provider": "Binance public aggregate trades", "symbol": symbol,
+                        "marketType": market_type, "status": "unavailable", "windowTrades": 0,
+                        "takerBuyQuote": 0, "takerSellQuote": 0, "deltaQuote": 0,
+                        "deltaPercent": 0, "signal": "BALANCED",
+                        "observedAt": datetime.now(timezone.utc).isoformat(),
+                        "limitations": ["CVD fetch failed; other SILO analysis continues."],
+                        "warnings": [type(exc).__name__]}
     payload = {"symbol": symbol, "venue":"BINANCE", "marketType":market_type,
                "interval":interval, "timeframes":frames, "kronosForecast":kforecast,
-               "onchainEvidence": onchain_evidence,
+               "onchainEvidence": onchain_evidence, "cvdEvidence": cvd_evidence,
                "provenance":{"marketDataSource":"Binance public "+market_type+" OHLCV",
                  "kronosSourceCommit":KRONOS_COMMIT,"kronosModelRevision":model_rev,
-                 "kronosTokenizerRevision":tokenizer_rev,"device":device,
+                 "kronosTokenizerRevision":tokenizer_rev,"device":device,"cvdSource":"Binance public aggregate trades",
                  "dataFetchedAt":datetime.now(timezone.utc).isoformat()}}
     cmd = ["npx", "--yes", "tsx", str(ROOT / "scripts/silo_local_runner.ts")]
     result = subprocess.run(cmd, input=json.dumps(payload), text=True, capture_output=True, cwd=ROOT)

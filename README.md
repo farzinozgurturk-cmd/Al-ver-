@@ -13,3 +13,7 @@ The SILO coordinator and specialist agents are in the repository. The active loc
 The older TradingView → receiver → PostgreSQL queue → worker pipeline remains inactive. Kaggle and Colab are on-demand sessions, not always-on public webhook/API hosts. TradingView live intake and 24/7 processing remain disabled until a separately approved always-on host is selected.
 
 Forex remains disabled until a broker feed and session calendar are integrated. Current analysis is research-only: no broker orders, no actual account sizing, and normalized reference equity 1 is only for risk-gate geometry.
+
+## TradingView Bitcoin trend-momentum strategy
+
+A Pine Script strategy titled **استراتژی روند-مومنتوم بیت‌کوین** is available at `tradingview/bitcoin_trend_momentum_strategy.pine`. It combines EMA trend structure, RSI/MACD momentum confirmation and ATR-based simulated exits. It is for TradingView backtesting/research only; it does not place live broker orders. See [the usage and safety notes](docs/tradingview-bitcoin-trend-momentum.md).

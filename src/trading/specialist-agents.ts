@@ -5,7 +5,7 @@
  */
 import type { Analysis, Candle, Direction, TimeframeSet } from "./engine";
 
-export type SpecialistAgentId = "trend" | "momentum" | "volume" | "volatility" | "fvg" | "gold" | "news" | "risk" | "onchain";
+export type SpecialistAgentId = "trend" | "momentum" | "volume" | "volatility" | "fvg" | "gold" | "news" | "risk" | "onchain" | "cvd";
 export interface AgentReport {
   agent: SpecialistAgentId;
   status: "active" | "not_applicable" | "insufficient_data";
@@ -37,6 +37,20 @@ export interface OnChainEvidence {
   warnings?: string[];
 }
 
+export interface CvdEvidence {
+  provider: string;
+  symbol: string;
+  marketType: "spot" | "perpetual";
+  status: "available" | "unavailable";
+  windowTrades: number;
+  takerBuyQuote: number;
+  takerSellQuote: number;
+  deltaQuote: number;
+  deltaPercent: number;
+  signal: "BUY_PRESSURE" | "SELL_PRESSURE" | "BALANCED";
+  observedAt: string;
+  limitations?: string[];
+}
 export interface SpecialistAgentInput {
   symbol: string;
   marketClass: "forex" | "crypto";
@@ -45,6 +59,7 @@ export interface SpecialistAgentInput {
   analysis: Analysis;
   news?: NewsEvidence[];
   onchain?: OnChainEvidence;
+  cvd?: CvdEvidence;
 }
 
 const report = (agent: SpecialistAgentId, now: number, direction: Direction, score: number,
@@ -144,12 +159,25 @@ function onchainAgent(i: SpecialistAgentInput): AgentReport {
     ["فعالیت و ازدحام شبکه به‌تنهایی جهت قیمت را مشخص نمی‌کند؛ این عامل رأی LONG/SHORT نمی‌دهد", ...(d.limitations ?? [])], "active");
 }
 
+function cvdAgent(i: SpecialistAgentInput): AgentReport {
+  const d = i.cvd;
+  if (!d || d.status !== "available" || !Number.isFinite(d.deltaPercent) || d.windowTrades <= 0)
+    return report("cvd", i.now, "FLAT", 0, [], ["داده CVD معتبر از معاملات خام Binance موجود نیست"], "insufficient_data");
+  const direction: Direction = d.signal === "BUY_PRESSURE" ? "LONG" : d.signal === "SELL_PRESSURE" ? "SHORT" : "FLAT";
+  const score = direction === "FLAT" ? 30 : Math.min(80, 55 + Math.abs(d.deltaPercent));
+  return report("cvd", i.now, direction, score, [
+    `CVD رولینگ ${d.windowTrades} معامله: دلتا ${d.deltaQuote.toFixed(2)} ${d.symbol} quote؛ ${d.deltaPercent.toFixed(2)}٪`,
+    `فشار ${d.signal === "BUY_PRESSURE" ? "خرید تهاجمی" : d.signal === "SELL_PRESSURE" ? "فروش تهاجمی" : "متعادل"} در Binance ${d.marketType}`,
+    "منبع: " + d.provider
+  ], ["CVD فقط شواهد جریان سفارش است و به‌تنهایی مجوز ورود نیست", ...(d.limitations ?? [])]);
+}
+
 /** Runs every applicable specialist for each evaluation and returns an audit trail. */
 export function runSpecialistAgents(input: SpecialistAgentInput): AgentReport[] {
   if (!input.symbol.trim() || !Number.isFinite(input.now) || input.now <= 0) throw new Error("Valid symbol and timestamp are required");
   if (!input.candles.m5.length) throw new Error("Specialist agents require market candles");
   return [trendAgent(input), momentumAgent(input), volumeAgent(input), volatilityAgent(input),
-    fvgAgent(input), goldAgent(input), newsAgent(input), riskAgent(input), onchainAgent(input)];
+    fvgAgent(input), goldAgent(input), newsAgent(input), riskAgent(input), onchainAgent(input), cvdAgent(input)];
 }
 
 /** Apply specialist risk vetoes without allowing research agents to force a trade. */
