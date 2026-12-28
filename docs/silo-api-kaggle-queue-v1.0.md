@@ -1,21 +1,26 @@
-# Al ver SILO API + Kaggle queue v1.1
+# Al ver — three-runtime research architecture v1.2
 
-## Data flow
-1. TradingView alert reaches the existing receiver (public-edge authentication remains disabled per request; internal bearer authentication remains mandatory).
-2. Receiver forwards the normalized alert to SILO API.
-3. SILO validates and stores one unique job in PostgreSQL.
-4. Kaggle notebook starts the worker; it claims jobs with a 90-second lease.
-5. Worker fetches closed Binance crypto candles for 5m/1h/4h and calls Kronos for three future candles on the alert timeframe.
-6. Worker posts candles and forecast to SILO API.
-7. SILO API runs the existing `analyzeMarket` and `coordinateSiloV19` pipeline, including all eight specialist agents, then stores the evaluation.
+## Active runtime roles
+1. **GitHub** stores source code, version history, CI results and validated research artifacts.
+2. **Kaggle** is the primary on-demand compute environment for market-data experiments and Kronos research.
+3. **Google Colab** is the secondary/fallback environment and must use the same code revision, model revision and data window as Kaggle for comparisons.
 
-## Runtime responsibilities
-Railway is the intended always-on host for API and PostgreSQL. Kaggle is on-demand compute, not a guaranteed 24/7 host. Colab can run the same worker as fallback. GitHub stores source and audit history.
+Railway is paused and excluded. Do not provision services, databases, domains or paid resources there unless the user explicitly reauthorizes it.
 
-## Implementation boundary
-The API/queue, worker script, Kaggle notebook, Kronos request adapter and SILO coordinator invocation are implemented in source. No hosted endpoints are active until Railway API/PostgreSQL and Kronos are deployed and configured. Forex processing is not enabled; it requires a broker feed and session calendar. Worker result currently uses normalized reference equity 1 for research-only risk geometry, not actual account sizing.
+## Current implementation boundary
+The SILO coordinator, eight specialist agents, API source, worker source and Kaggle notebook exist in the repository. However, the current worker requires a reachable `SILO_API_URL` and `KRONOS_ENDPOINT`; the API requires PostgreSQL. Those endpoints and database are not deployed.
+
+Kaggle and Colab are on-demand notebook runtimes, not reliable always-on public servers. They cannot, by themselves, receive TradingView webhooks continuously. Therefore the current TradingView → receiver → PostgreSQL queue → Kaggle worker flow is **not operational** while Railway is paused.
+
+## Required adaptation before execution
+- Replace the hosted PostgreSQL queue dependency with an on-demand local research input/output path.
+- Run the SILO evaluation locally in the notebook/runtime, and export immutable run artifacts to GitHub.
+- Provide a local or notebook-hosted Kronos inference path, or explicitly configure a separately hosted inference endpoint.
+- Add a Colab notebook matching the Kaggle research workflow.
+- Validate one identical market-data window and immutable model revision in both environments before comparing results.
 
 ## Security / safety
-TradingView-facing authentication remains disabled by user request. Receiver-to-SILO and worker-to-API bearer tokens remain mandatory and separate. Store secrets only in Railway variables and Kaggle Secrets. No broker order route exists.
+TradingView-facing authentication remains disabled per user request. Internal service-to-service bearer authentication remains mandatory if the hosted API path is restored. Never put API keys or tokens in GitHub; use Kaggle Secrets and Colab Secrets. No order execution is supported.
 
-No Railway service, PostgreSQL database, public domain or paid usage is created by these code changes. Deployment requires explicit user approval because Railway trial credits/billing may be consumed. An end-to-end smoke test is required before configuring the TradingView URL.
+## Research limitations
+Crypto candles currently come from public Binance spot or USD-M perpetual endpoints. Forex is disabled until a broker feed and session calendar are integrated. The normalized reference equity of 1 is research-only risk-gate geometry, not account sizing. No live signal, 24/7 processing or end-to-end run is claimed.
