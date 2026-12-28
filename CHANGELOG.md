@@ -44,6 +44,7 @@
 
 ## 1.8 — ChainGPT to SILO integration
 - Added strict normalization of fresh ChainGPT AI Signal API records into SILO instrument-sentiment opinions.
+- Added a server-side orchestration path that fetches ChainGPT signals, normalizes exact-symbol fresh opinions, and calls the central SILO coordinator; API failures fail closed and remain auditable.
 - Restricted ChainGPT opinions to exact crypto base-symbol matches; Forex is excluded because this API is crypto signal intelligence.
 - Added stale/future timestamp rejection, conflict abstention, conservative heuristic confidence and provenance tagging.
 - Updated SILO to accept ChainGPT as instrument-level sentiment without falsely claiming venue or timeframe alignment; Kronos remains the candle-forecast specialist.
