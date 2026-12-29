@@ -7,9 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 import requests
-import torch
 from timeframe_adapter import to_silo_timeframes
-from huggingface_hub import model_info
 
 ROOT = Path(__file__).resolve().parents[2]
 KRONOS_DIR = Path(os.environ.get("KRONOS_SOURCE_DIR", "/tmp/Al-ver-Kronos"))
@@ -39,6 +37,8 @@ def load_kronos():
     subprocess.run(["git", "-C", str(KRONOS_DIR), "fetch", "--all", "--tags"], check=True)
     subprocess.run(["git", "-C", str(KRONOS_DIR), "checkout", "--detach", KRONOS_COMMIT], check=True)
     sys.path.insert(0, str(KRONOS_DIR))
+    import torch
+    from huggingface_hub import model_info
     from model import Kronos, KronosPredictor, KronosTokenizer
     # Resolve each public HF model to an immutable commit SHA for this run.
     model_revision = model_info(MODEL_ID).sha
@@ -77,11 +77,24 @@ def forecast(predictor, history, interval, model_revision, tokenizer_revision):
             "warnings": ["Kronos is advisory; forecast is not a guaranteed price path."],
             "researchOnly": True}
 
+
+def safe_kronos_forecast(history, interval):
+    """Kronos is optional: model/download/inference failures must not kill core SILO."""
+    if os.environ.get("ALVER_ENABLE_KRONOS", "true").strip().lower() not in ("1", "true", "yes", "on"):
+        return None, {"status": "disabled", "reason": "ALVER_ENABLE_KRONOS is false"}, None
+    try:
+        predictor, model_rev, tokenizer_rev, device = load_kronos()
+        result = forecast(predictor, history, interval, model_rev, tokenizer_rev)
+        return result, {"status": "available", "modelRevision": model_rev,
+                        "tokenizerRevision": tokenizer_rev}, device
+    except Exception as exc:
+        return None, {"status": "unavailable", "errorType": type(exc).__name__}, None
+
 def main():
     symbol = os.environ.get("ALVER_SYMBOL", "BTCUSDT").upper().replace("/", "")
     os.environ["ALVER_SYMBOL"] = symbol
     market_type = os.environ.get("ALVER_MARKET_TYPE", "spot").lower()
-    interval = os.environ.get("ALVER_INTERVAL", "5m").lower()
+    interval = os.environ.get("ALVER_INTERVAL", "1h").lower()
     if market_type not in ("spot", "perpetual"): raise ValueError("ALVER_MARKET_TYPE must be spot or perpetual")
     if interval not in INTERVAL_MS: raise ValueError("ALVER_INTERVAL must be 5m, 1h or 4h")
     if not symbol.isalnum(): raise ValueError("ALVER_SYMBOL must be a Binance symbol such as BTCUSDT")
@@ -89,9 +102,12 @@ def main():
     raw_frames = {tf: get_candles(symbol, tf, market_type) for tf in ("5m","1h","4h")}
     frames = to_silo_timeframes(raw_frames)
     history = raw_frames[interval]
-    print("Loading pinned Kronos source and resolving immutable model revisions...")
-    predictor, model_rev, tokenizer_rev, device = load_kronos()
-    kforecast = forecast(predictor, history, interval, model_rev, tokenizer_rev)
+    print("Attempting optional local Kronos forecast...")
+    kforecast, kronos_status, device = safe_kronos_forecast(history, interval)
+    if kforecast is None:
+        print("Kronos unavailable/disabled; continuing with core SILO and other specialists.")
+    else:
+        print("Kronos forecast completed.")
     from onchain_data import collect_onchain_context
     from cvd_data import collect_cvd
     print("Collecting read-only Bitcoin network context...")
@@ -111,8 +127,11 @@ def main():
                "interval":interval, "timeframes":frames, "kronosForecast":kforecast,
                "onchainEvidence": onchain_evidence, "cvdEvidence": cvd_evidence,
                "provenance":{"marketDataSource":"Binance public "+market_type+" OHLCV",
-                 "kronosSourceCommit":KRONOS_COMMIT,"kronosModelRevision":model_rev,
-                 "kronosTokenizerRevision":tokenizer_rev,"device":device,"cvdSource":"Binance public aggregate trades",
+                 "kronosStatus":kronos_status,
+                 "kronosSourceCommit":KRONOS_COMMIT if kforecast else None,
+                 "kronosModelRevision":kforecast.get("modelVersion") if kforecast else None,
+                 "kronosTokenizerRevision":kforecast.get("tokenizerRevision") if kforecast else None,
+                 "device":device,"cvdSource":"Binance public aggregate trades",
                  "dataFetchedAt":datetime.now(timezone.utc).isoformat()}}
     cmd = ["npx", "--yes", "tsx", str(ROOT / "scripts/silo_local_runner.ts")]
     result = subprocess.run(cmd, input=json.dumps(payload), text=True, capture_output=True, cwd=ROOT)
@@ -123,12 +142,17 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     json_path = out_dir / f"alver_{symbol}_{interval}_{stamp}.json"
-    csv_path = out_dir / f"alver_{symbol}_{interval}_{stamp}_forecast.csv"
     json_path.write_text(json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8")
-    pd.DataFrame(kforecast["forecast"]).to_csv(csv_path, index=False)
+    csv_path = None
+    if kforecast is not None:
+        csv_path = out_dir / f"alver_{symbol}_{interval}_{stamp}_forecast.csv"
+        pd.DataFrame(kforecast["forecast"]).to_csv(csv_path, index=False)
     print(json.dumps({"result":output["silo"]["decision"],"score":output["silo"]["score"],
+                      "engineDirection":output["engine"]["direction"],
                       "specialists":len(output["silo"]["specialistAgents"]),
-                      "json":str(json_path),"forecast_csv":str(csv_path),
+                      "activeSpecialists":sum(a["status"]=="active" for a in output["silo"]["specialistAgents"]),
+                      "kronos":kronos_status,
+                      "json":str(json_path),"forecast_csv":str(csv_path) if csv_path else None,
                       "researchOnly":True,"executionEnabled":False}, ensure_ascii=False, indent=2))
 
 if __name__ == "__main__":
