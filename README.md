@@ -17,3 +17,7 @@ Forex remains disabled until a broker feed and session calendar are integrated. 
 ## TradingView Bitcoin trend-momentum strategy
 
 A Pine Script strategy titled **استراتژی روند-مومنتوم بیت‌کوین** is available at `tradingview/bitcoin_trend_momentum_strategy.pine`. It combines EMA trend structure, RSI/MACD momentum confirmation and ATR-based simulated exits. It is for TradingView backtesting/research only; it does not place live broker orders. See [the usage and safety notes](docs/tradingview-bitcoin-trend-momentum.md).
+
+
+## Runtime resilience update
+Kronos is an optional advisory component. If its source download, model loading, dependency import, or inference fails, the local runner continues with Binance completed OHLCV, the base engine, and the specialist agents; the saved JSON explicitly records whether Kronos was available, disabled, or unavailable. Set `ALVER_ENABLE_KRONOS=false` to skip Kronos. The Kaggle and Colab notebooks now default the forecast timeframe to `1h`, fetch and fast-forward to the latest `origin/main`, and do not install/clone Kronos in a mandatory setup cell. A missing Kronos forecast is not silently represented as a successful forecast.
