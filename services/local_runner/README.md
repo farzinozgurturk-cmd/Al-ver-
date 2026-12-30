@@ -36,3 +36,10 @@ No paid hosting or Railway resources are required.
 - The CVD specialist marks BUY_PRESSURE/SELL_PRESSURE only when the rolling delta percentage reaches ±5%; otherwise it remains BALANCED.
 - CVD is supporting evidence only. It cannot independently force a LONG/SHORT decision or bypass the risk veto.
 - Binance public endpoints are rate-limited and availability may vary. The sampled 1,000 aggregate trades are a short rolling snapshot; use the same symbol and spot/perpetual market when comparing with TradingView.
+
+
+## Binance Order Flow, evidence judge and adaptive fusion
+
+The local runner also collects a best-effort Binance snapshot: rolling CVD over up to 1,000 aggregate trades, 100-level order-book imbalance, and (for perpetual markets) funding, open interest and recent force-order records. Order Flow only casts a directional vote when CVD and order-book imbalance agree beyond documented thresholds. Partial/unavailable data is reported; it does not stop the rest of the research run. This is Binance-only data, not a consolidated market feed.
+
+The JEV-style evidence judge is a deterministic evidence-quality and freshness evaluator, not a generative model or price oracle. Adaptive specialist weights remain at baseline until at least 30 resolved labeled outcomes are provided per specialist. Neither component independently creates an order; a strong conflict can only veto an otherwise eligible research entry.
