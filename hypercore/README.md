@@ -1,54 +1,57 @@
-# Al ver HyperCore — local runtime foundation
+# Al ver HyperCore — local compute foundation
 
-HyperCore is a local software layer for better use of the hardware already
-available on the machine. It is not a hardware replacement and cannot create
-physical CPU cores, RAM chips, or disk capacity.
+HyperCore is a local software layer for better use of hardware already present
+on the device. It cannot manufacture physical CPU cores, RAM chips, or storage.
 
-## Current foundation
+## Implemented
 
-- Detects logical CPU count, best-effort available RAM, and free disk space.
-- Schedules independent Python callables on a bounded local thread pool.
-- Stores byte payloads in a compressed RAM tier, then in a bounded local
-  compressed spill tier when the RAM budget is full.
-- Exposes resource and budget telemetry.
-- Uses only the Python standard library; no cloud, hosted server, paid API,
-  telemetry upload, or external runtime is required.
+- Local CPU/RAM/free-disk telemetry.
+- Bounded thread scheduling for I/O-oriented work.
+- Opt-in process-pool execution for CPU-heavy, picklable functions.
+- Compressed RAM tier and bounded compressed disk spill.
+- Chunked compressed file storage and streaming reads for datasets larger than RAM.
+- Explicit memory and disk budgets, temporary-file cleanup, and unit tests.
+- No cloud compute, rented server, paid API, telemetry upload, or external runtime.
 
-## Limits
+Default worker count is capped at four to avoid automatically monopolizing the
+device. An explicit worker count is still capped by detected logical CPUs.
+Disk spill is slower than RAM; compression consumes CPU and may not help
+already-compressed data. Actual speed and capacity remain limited by the device.
 
-Disk spill is much slower than RAM. Compression costs CPU and may not reduce
-already-compressed data. Thread scheduling improves throughput for I/O-bound
-work; CPU-bound Python work may remain constrained by the interpreter and
-physical CPU. The spill budget is a configured ceiling, not newly created
-storage. Real capacity and speed remain bounded by the device.
+## Run
 
-## Quick start
+Show local resources:
+
+```sh
+python -m hypercore status
+```
+
+Run a bounded CPU benchmark:
+
+```sh
+python -m hypercore benchmark --items 1000000 --workers 4
+```
+
+Use the runtime:
 
 ```python
-from hypercore.runtime import HyperCore
+from hypercore import HyperCore
 
 with HyperCore(ram_budget_bytes=64 * 1024 * 1024,
                max_spill_bytes=1024 * 1024 * 1024) as core:
-    tier = core.put("dataset:sample", b"sample payload")
-    restored = core.get("dataset:sample")
-    result = core.submit(sum, [1, 2, 3]).result()
-    print(tier, restored, result, core.resources())
+    core.put("sample", b"sample payload")
+    print(core.get("sample"))
+    print(core.submit(sum, [1, 2, 3]).result())
 ```
 
-Run tests with:
+For large files, use `store_file(key, path, chunk_size=...)` and consume
+`iter_file(key)` incrementally instead of loading the entire dataset into RAM.
 
-```sh
-python -m unittest discover -s hypercore -p 'test_*.py'
-```
+## Next stages
 
-## Next engineering stages
+- Adaptive scheduling from measured workload and thermal signals.
+- Persistent metadata, checksums, crash recovery, and quota management.
+- Native/vectorized compute backends where available.
+- A desktop control panel and benchmark suite on actual target devices.
 
-1. Add workload profiling and adaptive scheduling.
-2. Add chunked file-backed datasets and streaming APIs (avoid loading whole
-   datasets into RAM).
-3. Add optional process-based execution for CPU-heavy native/Python workloads.
-4. Add crash-safe metadata, quotas, integrity checks, and recovery.
-5. Benchmark on the target device before enabling automatic tuning.
-
-All resource-intensive features must remain opt-in and respect explicit local
-CPU, RAM, disk, and thermal limits.
+All automatic tuning must respect explicit CPU, RAM, disk, and thermal limits.
