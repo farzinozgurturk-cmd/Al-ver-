@@ -1,0 +1,35 @@
+name: Al ver optional CCXT futures adapter checks
+on:
+  push:
+    branches: ["main", "feat/free-ccxt-futures-adapter"]
+    paths:
+      - "services/local_runner/ccxt_futures.py"
+      - "services/local_runner/test_ccxt_futures.py"
+      - "services/local_runner/ccxt_network_smoke.py"
+      - "services/local_runner/requirements-exchange.txt"
+      - ".github/workflows/ccxt-futures-checks.yml"
+  pull_request:
+    paths:
+      - "services/local_runner/ccxt_futures.py"
+      - "services/local_runner/test_ccxt_futures.py"
+      - "services/local_runner/ccxt_network_smoke.py"
+      - "services/local_runner/requirements-exchange.txt"
+      - ".github/workflows/ccxt-futures-checks.yml"
+jobs:
+  adapter-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install optional CCXT dependency
+        run: python -m pip install -r services/local_runner/requirements-exchange.txt
+      - name: Run mocked safety tests
+        working-directory: services/local_runner
+        run: python -m unittest -v test_ccxt_futures.py
+      - name: Read-only Binance Futures testnet connectivity
+        working-directory: services/local_runner
+        env:
+          ALVER_CCXT_NETWORK_SMOKE: "true"
+        run: python ccxt_network_smoke.py

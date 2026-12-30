@@ -1,0 +1,2 @@
+# Optional dependency for the CCXT futures adapter. Not installed by the research runner.
+ccxt>=4.4,<5
