@@ -7,7 +7,7 @@ const html = await readFile(new URL("../public/index.html", import.meta.url), "u
 
 test("Cloud Studio workspace exposes all primary Floot-style work areas", () => {
   for (const label of ["نمای کلی", "پیش‌نمایش برنامه", "فایل‌ها و کد", "عامل‌های هوشمند SILO", "تحلیل و استراتژی", "پرتفوی آزمایشی", "محیط‌های اجرا", "پایگاه داده و گزارش‌ها", "استقرارها", "گزارش اجرا و CI", "تنظیمات پروژه"]) {
-    assert.ok(html.includes(label), \`Missing workspace section: \${label}\`);
+    assert.ok(html.includes(label), "Missing workspace section: " + label);
   }
 });
 
