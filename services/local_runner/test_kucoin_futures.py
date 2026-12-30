@@ -55,6 +55,20 @@ class KuCoinConnectorTests(unittest.TestCase):
         self.assertEqual(clean["timeInForce"], "GTC")
         self.assertFalse(clean["reduceOnly"])
 
+
+    def test_rejects_ambiguous_live_order_fields(self):
+        base = {"symbol":"XBTUSDTM","side":"buy","size":1}
+        with self.assertRaisesRegex(ValueError, "reduceOnly must be a boolean"):
+            KuCoinFuturesClient.validate_order({**base,"reduceOnly":"false"})
+        with self.assertRaisesRegex(ValueError, "whole integer"):
+            KuCoinFuturesClient.validate_order({**base,"leverage":1.5})
+        with self.assertRaisesRegex(ValueError, "finite positive price"):
+            KuCoinFuturesClient.validate_order({**base,"type":"limit","price":"NaN"})
+        with self.assertRaisesRegex(ValueError, "clientOid"):
+            KuCoinFuturesClient.validate_order({**base,"clientOid":"bad id"})
+        with self.assertRaisesRegex(ValueError, "100 characters"):
+            KuCoinFuturesClient.validate_order({**base,"remark":"x"*101})
+
     def test_rejects_non_integer_contract_size(self):
         with self.assertRaisesRegex(ValueError, "positive integer"):
             KuCoinFuturesClient.validate_order({"symbol":"XBTUSDTM","side":"buy","size":1.5})
