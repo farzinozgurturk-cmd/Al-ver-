@@ -5,12 +5,14 @@ on:
     paths:
       - "services/local_runner/ccxt_futures.py"
       - "services/local_runner/test_ccxt_futures.py"
+      - "services/local_runner/ccxt_network_smoke.py"
       - "services/local_runner/requirements-exchange.txt"
       - ".github/workflows/ccxt-futures-checks.yml"
   pull_request:
     paths:
       - "services/local_runner/ccxt_futures.py"
       - "services/local_runner/test_ccxt_futures.py"
+      - "services/local_runner/ccxt_network_smoke.py"
       - "services/local_runner/requirements-exchange.txt"
       - ".github/workflows/ccxt-futures-checks.yml"
 jobs:
@@ -26,3 +28,8 @@ jobs:
       - name: Run mocked safety tests
         working-directory: services/local_runner
         run: python -m unittest -v test_ccxt_futures.py
+      - name: Read-only Binance Futures testnet connectivity
+        working-directory: services/local_runner
+        env:
+          ALVER_CCXT_NETWORK_SMOKE: "true"
+        run: python ccxt_network_smoke.py
