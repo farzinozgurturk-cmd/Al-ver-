@@ -31,7 +31,7 @@ Kronos is an optional advisory component. If its source download, model loading,
 
 ## Verification boundary
 
-GitHub Actions on the current `main` commit pass the SILO API/local-runtime and v1.9 completion workflows. This validates repository tests and syntax only. A real Kaggle or Colab notebook session, external secrets, and Kronos model inference still require a manual runtime execution; do not treat them as verified until an output artifact is produced.
+GitHub Actions has passed the paper portfolio lifecycle, SILO runner integration, dashboard smoke test, v1.9 TypeScript/component tests, SILO API/local-runtime tests, KuCoin connector unit tests, and Kaggle/Colab notebook validation. These are repository CI checks only. A real Kaggle or Colab notebook session, exchange secrets, Binance data retrieval and Kronos inference have not been executed in the user's runtime; do not treat them as verified until a real output archive is produced.
 
 
 ## Portfolio, Risk Control and Paper Trading
