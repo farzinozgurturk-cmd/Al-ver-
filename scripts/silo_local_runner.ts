@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, renameSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { analyzeMarket } from "../src/trading/engine.ts";
 import { coordinateSiloV19 } from "../src/trading/silo-v19.ts";
@@ -65,7 +65,9 @@ if (paperEnabled) {
     strategyId: "SILO-v1.9",
     now
   }, paperConfig);
-  writeFileSync(statePath, JSON.stringify(cycle.portfolio, null, 2), "utf8");
+  const tempStatePath = statePath + "." + process.pid + "." + now + ".tmp";
+  writeFileSync(tempStatePath, JSON.stringify(cycle.portfolio, null, 2), "utf8");
+  renameSync(tempStatePath, statePath);
   paperTrading = { enabled: true, mode: "PAPER", currency: cycle.portfolio.currency,
     snapshot: cycle.snapshot, attribution: summarizePaperAttribution(cycle.portfolio),
     events: cycle.events, statePath };
