@@ -8,7 +8,7 @@
 
 ## Current SILO pipeline status
 
-The SILO coordinator and specialist agents are in the repository. The active local runner executes candles, Kronos and SILO directly in Kaggle/Colab without PostgreSQL, a hosted SILO API or a hosted Kronos endpoint. It also collects read-only Bitcoin network context (mempool pressure, fee estimates and recent block activity) through mempool.space and passes it to a ninth specialist, **On-Chain Intelligence**. This agent provides contextual network-activity evidence and explicitly abstains from LONG/SHORT: mempool congestion is not a standalone price-direction signal. It does not claim exchange-flow attribution.
+The SILO coordinator and specialist agents are in the repository. The active local runner executes candles, optional Kronos, SILO and a deterministic paper portfolio directly in Kaggle/Colab without PostgreSQL, a hosted SILO API or a hosted Kronos endpoint. It also collects read-only Bitcoin network context (mempool pressure, fee estimates and recent block activity) through mempool.space and passes it to a ninth specialist, **On-Chain Intelligence**. This agent provides contextual network-activity evidence and explicitly abstains from LONG/SHORT: mempool congestion is not a standalone price-direction signal. It does not claim exchange-flow attribution.
 
 The older TradingView → receiver → PostgreSQL queue → worker pipeline remains inactive. Kaggle and Colab are on-demand sessions, not always-on public webhook/API hosts. TradingView live intake and 24/7 processing remain disabled until a separately approved always-on host is selected.
 
@@ -32,3 +32,10 @@ Kronos is an optional advisory component. If its source download, model loading,
 ## Verification boundary
 
 GitHub Actions on the current `main` commit pass the SILO API/local-runtime and v1.9 completion workflows. This validates repository tests and syntax only. A real Kaggle or Colab notebook session, external secrets, and Kronos model inference still require a manual runtime execution; do not treat them as verified until an output artifact is produced.
+
+
+## Portfolio, Risk Control and Paper Trading
+
+The local runner now simulates SILO decisions in a virtual portfolio by default. It records equity, realized/unrealized P&L, fees, open risk, positions and closed trades in `ALVER_OUTPUT_DIR/paper_portfolio.json` (default virtual equity: 10,000 USDT; not a real exchange balance). Default risk limits: 0.5% per trade, 2% aggregate open risk, 2% daily loss, 5% drawdown, five open positions, plus conservative fee/slippage assumptions. Set `ALVER_PAPER_TRADING=false` to disable the simulation. The simulator cannot send real orders. Kaggle/Colab session storage is temporary; download the output artifact to preserve state between sessions.
+
+The responsive dashboard and authenticated control API are specified in `docs/portfolio-risk-paper-trading.md`; they are not yet deployed as a hosted application. Live execution remains disabled.
