@@ -11,12 +11,12 @@ export interface PaperConfig {
   maxNotionalPercent: number; feeBps: number; slippageBps: number;
 }
 export interface PaperPosition {
-  id: string; symbol: string; direction: PaperDirection; quantity: number;
+  id: string; symbol: string; direction: PaperDirection; quantity: number; agentId: string; strategyId: string;
   entryPrice: number; stopLoss: number; targets: number[]; openedAt: number;
   entryFee: number; riskAtStop: number;
 }
 export interface PaperClosedTrade {
-  id: string; symbol: string; direction: PaperDirection; quantity: number;
+  id: string; symbol: string; direction: PaperDirection; quantity: number; agentId: string; strategyId: string;
   entryPrice: number; exitPrice: number; openedAt: number; closedAt: number;
   exitReason: "STOP_LOSS" | "TAKE_PROFIT" | "EMERGENCY_STOP";
   grossPnl: number; fees: number; netPnl: number;
@@ -30,7 +30,7 @@ export interface PaperPortfolio {
 export interface PaperCandle { time: number; open: number; high: number; low: number; close: number; }
 export interface PaperCycleInput {
   symbol: string; candle: PaperCandle; decision: "LONG" | "SHORT" | "NO_TRADE";
-  plan?: TradePlan; now: number;
+  plan?: TradePlan; agentId?: string; strategyId?: string; now: number;
 }
 export interface PaperEvent {
   type: "OPENED" | "CLOSED" | "BLOCKED" | "SKIPPED";
@@ -110,7 +110,7 @@ function closePosition(portfolio: PaperPortfolio, position: PaperPosition, rawEx
   portfolio.realizedPnl += gross;
   portfolio.feesPaid += exitFee;
   portfolio.closedTrades.push({ id: position.id, symbol: position.symbol, direction: position.direction,
-    quantity: position.quantity, entryPrice: position.entryPrice, exitPrice, openedAt: position.openedAt,
+    quantity: position.quantity, agentId: position.agentId, strategyId: position.strategyId, entryPrice: position.entryPrice, exitPrice, openedAt: position.openedAt,
     closedAt: time, exitReason: reason, grossPnl: gross, fees: totalFees, netPnl: gross - totalFees });
   if (portfolio.closedTrades.length > 1000) portfolio.closedTrades.splice(0, portfolio.closedTrades.length - 1000);
   portfolio.positions = portfolio.positions.filter(p => p.id !== position.id);
@@ -200,9 +200,12 @@ export function runPaperTradingCycle(portfolio: PaperPortfolio, input: PaperCycl
     return { portfolio, events, snapshot };
   }
   const perTradeBudget = snapshot.equity * config.riskPerTradePercent / 100;
-  const quantity = Math.min(perTradeBudget / stopDistance,
+  const expectedStopExit = adverse(plan.stopLoss, direction, config.slippageBps, false);
+  const feeRate = config.feeBps / 10_000;
+  const allInRiskPerUnit = Math.abs(entry - expectedStopExit) + entry * feeRate + Math.abs(expectedStopExit) * feeRate;
+  const quantity = Math.min(perTradeBudget / allInRiskPerUnit,
     snapshot.equity * config.maxNotionalPercent / 100 / entry);
-  const proposedRisk = quantity * stopDistance;
+  const proposedRisk = quantity * allInRiskPerUnit;
   const portfolioRiskCap = snapshot.equity * config.maxPortfolioRiskPercent / 100;
   if (!positive(quantity) || proposedRisk > perTradeBudget + 1e-8 ||
       openRisk(portfolio) + proposedRisk > portfolioRiskCap + 1e-8) {
@@ -212,8 +215,9 @@ export function runPaperTradingCycle(portfolio: PaperPortfolio, input: PaperCycl
   const id = symbol + "-" + c.time + "-" + direction;
   const entryFee = Math.abs(entry * quantity) * config.feeBps / 10_000;
   portfolio.feesPaid += entryFee;
-  portfolio.positions.push({ id, symbol, direction, quantity, entryPrice: entry,
-    stopLoss: plan.stopLoss, targets: [...plan.targets], openedAt: c.time, entryFee, riskAtStop: proposedRisk });
+  portfolio.positions.push({ id, symbol, direction, quantity,
+    agentId: input.agentId?.trim() || "silo-v1.9", strategyId: input.strategyId?.trim() || "default",
+    entryPrice: entry, stopLoss: plan.stopLoss, targets: [...plan.targets], openedAt: c.time, entryFee, riskAtStop: proposedRisk });
   events.push({ type: "OPENED", tradeId: id,
     message: direction + " paper position opened; risk " + proposedRisk.toFixed(4) });
   snapshot = snapshotPaperPortfolio(portfolio);
@@ -239,4 +243,23 @@ export function resumePaperTrading(portfolio: PaperPortfolio, now: number): Pape
   portfolio.emergencyStop = false;
   portfolio.updatedAt = now;
   return portfolio;
+}
+
+
+export function summarizePaperAttribution(portfolio: PaperPortfolio): Array<{
+  agentId: string; strategyId: string; closedTrades: number; wins: number; netPnl: number; fees: number;
+}> {
+  const groups = new Map<string, { agentId: string; strategyId: string; closedTrades: number;
+    wins: number; netPnl: number; fees: number }>();
+  for (const trade of portfolio.closedTrades) {
+    const key = trade.agentId + "::" + trade.strategyId;
+    const current = groups.get(key) ?? { agentId: trade.agentId, strategyId: trade.strategyId,
+      closedTrades: 0, wins: 0, netPnl: 0, fees: 0 };
+    current.closedTrades += 1;
+    if (trade.netPnl > 0) current.wins += 1;
+    current.netPnl += trade.netPnl;
+    current.fees += trade.fees;
+    groups.set(key, current);
+  }
+  return [...groups.values()].sort((a, b) => b.netPnl - a.netPnl);
 }
