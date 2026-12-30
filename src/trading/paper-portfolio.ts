@@ -131,6 +131,7 @@ function riskBlock(portfolio: PaperPortfolio, config: PaperConfig, marks: Record
 export function runPaperTradingCycle(portfolio: PaperPortfolio, input: PaperCycleInput,
   config: PaperConfig = DEFAULT_PAPER_CONFIG): { portfolio: PaperPortfolio; events: PaperEvent[]; snapshot: PaperSnapshot } {
   validatePaperConfig(config);
+  const events: PaperEvent[] = [];
   const c = input.candle;
   if (!input.symbol.trim() || !Number.isFinite(input.now) || input.now <= 0 ||
       ![c.time,c.open,c.high,c.low,c.close].every(Number.isFinite) || c.time <= 0 ||
