@@ -3,7 +3,7 @@ import { createPaperPortfolio, DEFAULT_PAPER_CONFIG, runPaperTradingCycle,
   snapshotPaperPortfolio, triggerPaperEmergencyStop, resumePaperTrading } from "../src/trading/paper-portfolio.ts";
 
 const cfg = { ...DEFAULT_PAPER_CONFIG, startingEquity: 10_000 };
-const plan = { direction: "LONG", entry: 100, stopLoss: 95, targets: [105, 110],
+const plan = { direction: "LONG" as const, entry: 100, stopLoss: 95, targets: [105, 110],
   riskAmount: 50, riskPerUnit: 5, positionUnits: 10, rewardRisk: [1, 2] };
 const candle = (time, open, high, low, close) => ({ time, open, high, low, close });
 let p = createPaperPortfolio(10_000, 1_700_000_000_000);
