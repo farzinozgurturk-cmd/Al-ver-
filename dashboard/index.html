@@ -66,7 +66,7 @@ const fmt=x=>n(x).toLocaleString('en-US',{maximumFractionDigits:4});
 const pct=x=>fmt(x)+'%';
 function metric(id,val){$(id).textContent=val}
 function paintBar(id,value,limit){$(id).style.width=Math.max(0,Math.min(100,n(value)/limit*100))+'%'}
-function table(headers,rows){if(!rows.length)return '<div class="empty">هیچ رکوردی ثبت نشده است.</div>';return '<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((v,i)=>'<td class="'+(i>1?'num':'')+'">'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function esc(v){return String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]))}\nfunction table(headers,rows){if(!rows.length)return '<div class=\"empty\">هیچ رکوردی ثبت نشده است.</div>';return '<table><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((v,i)=>'<td class=\"'+(i>1?'num':'')+'\">'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
 function render(p){
  state=p;const marks=p.lastMarks||{},positions=Array.isArray(p.positions)?p.positions:[],closed=Array.isArray(p.closedTrades)?p.closedTrades:[];
  const unreal=positions.reduce((s,x)=>s+((n(marks[x.symbol])-n(x.entryPrice))*n(x.quantity)*(x.direction==='LONG'?1:-1)),0);
@@ -80,7 +80,7 @@ function render(p){
  metric('emergency',p.emergencyStop?'فعال':'خاموش');metric('openCount',positions.length);metric('closedCount',closed.length);
  metric('updated',p.updatedAt?new Date(p.updatedAt).toLocaleString():'—');
  $('positions').innerHTML=table(['نماد','جهت','حجم','ورود','حد ضرر','اهداف','ریسک'],positions.map(x=>[x.symbol,x.direction,fmt(x.quantity),fmt(x.entryPrice),fmt(x.stopLoss),(x.targets||[]).map(fmt).join(' / '),fmt(x.riskAtStop)]));
- $('trades').innerHTML=table(['نماد','جهت','دلیل خروج','قیمت ورود','قیمت خروج','سود خالص','کارمزد'],closed.slice().reverse().map(x=>[x.symbol,x.direction,x.exitReason,fmt(x.entryPrice),fmt(x.exitPrice),'<span class="'+(n(x.netPnl)>=0?'good':'bad')+'">'+fmt(x.netPnl)+'</span>',fmt(x.fees)]));
+ $('trades').innerHTML=table(['نماد','جهت','دلیل خروج','قیمت ورود','قیمت خروج','سود خالص','کارمزد'],closed.slice().reverse().map(x=>[x.symbol,x.direction,x.exitReason,fmt(x.entryPrice),fmt(x.exitPrice),fmt(x.netPnl),fmt(x.fees)]));
  $('source').textContent='داده بارگذاری شد · '+(p.currency||'USDT')+' · فقط‌خواندنی';
 }
 $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const p=JSON.parse(await f.text());if(p.schemaVersion!==1||!Array.isArray(p.positions)||!Array.isArray(p.closedTrades))throw Error('ساختار فایل پرتفوی معتبر نیست');render(p)}catch(err){alert('خطا در خواندن فایل: '+err.message)}});
