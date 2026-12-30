@@ -25,7 +25,7 @@ export interface PaperPortfolio {
   schemaVersion: 1; currency: string; startingEquity: number; realizedPnl: number;
   feesPaid: number; peakEquity: number; dayStartEquity: number; dayUtc: string;
   emergencyStop: boolean; positions: PaperPosition[]; closedTrades: PaperClosedTrade[];
-  lastProcessedCandleAtBySymbol: Record<string, number>; updatedAt: number;
+  lastProcessedCandleAtBySymbol: Record<string, number>; lastMarks: Record<string, number>; updatedAt: number;
 }
 export interface PaperCandle { time: number; open: number; high: number; low: number; close: number; }
 export interface PaperCycleInput {
@@ -75,7 +75,7 @@ export function createPaperPortfolio(startingEquity = DEFAULT_PAPER_CONFIG.start
     throw new Error("Invalid paper portfolio initialization");
   return { schemaVersion: 1, currency, startingEquity, realizedPnl: 0, feesPaid: 0,
     peakEquity: startingEquity, dayStartEquity: startingEquity, dayUtc: utcDay(now),
-    emergencyStop: false, positions: [], closedTrades: [], lastProcessedCandleAtBySymbol: {}, updatedAt: now };
+    emergencyStop: false, positions: [], closedTrades: [], lastProcessedCandleAtBySymbol: {}, lastMarks: {}, updatedAt: now };
 }
 
 function unrealized(portfolio: PaperPortfolio, marks: Record<string, number>): number {
@@ -85,7 +85,7 @@ function unrealized(portfolio: PaperPortfolio, marks: Record<string, number>): n
   }, 0);
 }
 function equityAt(portfolio: PaperPortfolio, marks: Record<string, number> = {}): number {
-  return portfolio.startingEquity + portfolio.realizedPnl - portfolio.feesPaid + unrealized(portfolio, marks);
+  return portfolio.startingEquity + portfolio.realizedPnl - portfolio.feesPaid + unrealized(portfolio, { ...portfolio.lastMarks, ...marks });
 }
 function openRisk(portfolio: PaperPortfolio): number {
   return portfolio.positions.reduce((s, p) => s + p.riskAtStop, 0);
@@ -149,7 +149,8 @@ export function runPaperTradingCycle(portfolio: PaperPortfolio, input: PaperCycl
   const day = utcDay(c.time);
   if (day !== portfolio.dayUtc) {
     portfolio.dayUtc = day;
-    portfolio.dayStartEquity = equityAt(portfolio, { [symbol]: c.open });
+    portfolio.lastMarks[symbol] = c.open;
+    portfolio.dayStartEquity = equityAt(portfolio);
   }
 
   // Existing positions are always managed before considering a new entry.
@@ -167,14 +168,14 @@ export function runPaperTradingCycle(portfolio: PaperPortfolio, input: PaperCycl
   }
 
   portfolio.lastProcessedCandleAtBySymbol[symbol] = c.time;
+  portfolio.lastMarks[symbol] = c.close;
   portfolio.updatedAt = input.now;
-  const mark = { [symbol]: c.close };
-  let snapshot = snapshotPaperPortfolio(portfolio, mark);
+  let snapshot = snapshotPaperPortfolio(portfolio);
   portfolio.peakEquity = Math.max(portfolio.peakEquity, snapshot.equity);
-  snapshot = snapshotPaperPortfolio(portfolio, mark);
+  snapshot = snapshotPaperPortfolio(portfolio);
 
   if (input.decision === "NO_TRADE" || !input.plan) return { portfolio, events, snapshot };
-  const blocked = riskBlock(portfolio, config, mark);
+  const blocked = riskBlock(portfolio, config, portfolio.lastMarks);
   if (blocked) {
     events.push({ type: "BLOCKED", message: blocked });
     return { portfolio, events, snapshot };
@@ -215,7 +216,7 @@ export function runPaperTradingCycle(portfolio: PaperPortfolio, input: PaperCycl
     stopLoss: plan.stopLoss, targets: [...plan.targets], openedAt: c.time, entryFee, riskAtStop: proposedRisk });
   events.push({ type: "OPENED", tradeId: id,
     message: direction + " paper position opened; risk " + proposedRisk.toFixed(4) });
-  snapshot = snapshotPaperPortfolio(portfolio, mark);
+  snapshot = snapshotPaperPortfolio(portfolio);
   return { portfolio, events, snapshot };
 }
 
@@ -228,6 +229,7 @@ export function triggerPaperEmergencyStop(portfolio: PaperPortfolio, marks: Reco
     if (!positive(mark)) throw new Error("A valid emergency-stop mark is required for " + p.symbol);
     closePosition(portfolio, p, mark, now, "EMERGENCY_STOP", config);
   }
+  portfolio.lastMarks = { ...portfolio.lastMarks, ...marks };
   portfolio.emergencyStop = true;
   portfolio.updatedAt = now;
   return portfolio;
