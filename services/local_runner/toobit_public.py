@@ -78,7 +78,7 @@ class ToobitPublicClient:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Al ver Toobit public market-data check")
     parser.add_argument("market", choices=("spot", "futures"))
-    parser.add_argument("--symbol", default="BTCUSDT" if False else None)
+    parser.add_argument("--symbol", default=None)
     parser.add_argument("--interval", default="1h")
     parser.add_argument("--limit", type=int, default=200)
     args = parser.parse_args()
