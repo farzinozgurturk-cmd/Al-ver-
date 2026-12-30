@@ -27,10 +27,12 @@ Official references:
 - `src/trading/paper-portfolio.ts`: deterministic virtual portfolio and risk governor.
 - `scripts/paper-trading.test.ts`: lifecycle, sizing, fees, TP, deduplication, emergency lock and resume checks.
 - Virtual starting equity defaults to 10,000 USDT and is not an exchange balance.
-- Risk sizing includes estimated stop-exit slippage and round-trip fees. Closed trades carry strategy/agent attribution and net P&L. Defaults: 0.5% risk per trade, 2% aggregate open risk, 2% daily loss, 5% max drawdown, five concurrent positions, 100% maximum notional, 5 bps fees and 3 bps adverse slippage.
+- Risk sizing includes estimated stop-exit slippage and round-trip fees. Closed trades carry strategy/agent attribution and net P&L. Defaults: 0.5% risk per trade, 2% aggregate open risk, 2% daily loss, 5% max drawdown, five concurrent positions, 100% aggregate portfolio notional cap, 5 bps fees and 3 bps adverse slippage.
 - If stop and target both appear inside one OHLC candle, simulation assumes the stop was hit first.
 - Closed trade history is capped at the latest 1,000 records.
-- Paper state is JSON and can be persisted by the research runner; Kaggle/Colab session storage is temporary and must not be mistaken for durable hosting.
+- Paper state is JSON and can be persisted by the research runner; Kaggle/Colab session storage is temporary and must not be mistaken for durable hosting. State writes use a temporary file followed by an atomic rename.
+- `dashboard/index.html` is a local, read-only viewer for the exported `paper_portfolio.json`; it validates imported data and shows P&L, fees, risk, positions, closed trades and agent/strategy attribution. It does not send exchange requests.
+- Kaggle and Colab notebooks bundle run outputs and paper state into `alver_results.zip` for download from the notebook output/files panel.
 
 ## Runtime decisions
 
@@ -38,7 +40,7 @@ Official references:
 - Kaggle remains primary temporary compute; Colab remains fallback.
 - Railway remains disabled; no paid hosting or services are introduced.
 - The notebook runner is batch research, not a 24/7 web server.
-- A responsive web dashboard and authenticated control API are a separate deployment stage. Do not expose exchange credentials or a trading API publicly.
+- A hosted multi-user dashboard, authenticated control API and persistent database are a separate deployment stage. Do not expose exchange credentials or a trading API publicly.
 - Live trading remains disabled. No real orders, withdrawals or transfers are added here.
 
 ## Verification boundary
