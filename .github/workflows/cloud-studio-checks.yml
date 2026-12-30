@@ -20,7 +20,7 @@ jobs:
       - name: Run Worker API tests
         working-directory: cloud-studio
         run: node --test worker/worker.test.mjs
-      - name: Run Runner publisher tests
+      - name: Run Cloud Studio workspace smoke tests\n        working-directory: cloud-studio\n        run: node --test worker/workspace.test.mjs\n      - name: Run Runner publisher tests
         working-directory: cloud-studio
         run: python -m unittest runner.test_publish_report
       - name: Check deployment configuration
