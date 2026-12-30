@@ -55,5 +55,4 @@ jobs:
         run: node --test services/tradingview_webhook/server.test.mjs
       - name: Validate Kaggle and Colab notebooks
         run: |
-          python -c "import json; n=json.load(open('notebooks/kaggle_silo_worker.ipynb')); assert n['nbformat']==4 and len(n['cells'])>=5"
-          python -c "import json; n=json.load(open('notebooks/colab_silo_research.ipynb')); assert n['nbformat']==4 and len(n['cells'])>=5"
+          python scripts/validate_notebooks.py
