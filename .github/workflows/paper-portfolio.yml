@@ -6,7 +6,9 @@ on:
       - "src/trading/paper-portfolio.ts"
       - "scripts/paper-trading.test.ts"
       - "scripts/silo_local_runner.ts"
-      - "scripts/silo_local_runner.test.mjs"\n      - "dashboard/index.html"\n      - "scripts/dashboard.test.mjs"
+      - "scripts/silo_local_runner.test.mjs"
+      - "dashboard/index.html"
+      - "scripts/dashboard.test.mjs"
       - ".github/workflows/paper-portfolio.yml"
   push:
     branches:
@@ -17,6 +19,8 @@ on:
       - "scripts/paper-trading.test.ts"
       - "scripts/silo_local_runner.ts"
       - "scripts/silo_local_runner.test.mjs"
+      - "dashboard/index.html"
+      - "scripts/dashboard.test.mjs"
       - ".github/workflows/paper-portfolio.yml"
 
 permissions:
@@ -37,3 +41,5 @@ jobs:
         run: npx --yes tsx scripts/paper-trading.test.ts
       - name: Test SILO runner integration
         run: npx --yes tsx scripts/silo_local_runner.test.mjs
+      - name: Test dashboard source and safety
+        run: node scripts/dashboard.test.mjs
