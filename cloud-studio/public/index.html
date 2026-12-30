@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a1020"><title>Al ver · Cloud Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1020;--panel:#121d31;--line:#263752;--muted:#91a3bd;--text:#edf4ff;--blue:#79aaff;--green:#42d3a0;--amber:#f2bf69;--red:#ff7885}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -15%,#203b68 0,transparent 42%),var(--bg);color:var(--text);font:14px system-ui,-apple-system,"Segoe UI",sans-serif}
+header{height:76px;padding:0 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#0a1020ed;backdrop-filter:blur(14px);z-index:5}
+.brand{font-size:21px;font-weight:850;letter-spacing:.3px}.brand b{color:var(--blue)}.sub{font-size:11px;color:var(--muted);margin-top:3px}
+.pill{border:1px solid #285c4c;color:var(--green);border-radius:20px;padding:7px 12px;font-size:11px;font-weight:700}
+main{max-width:1280px;margin:auto;padding:24px}.hero{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:20px}.hero h1{font-size:24px;margin:0 0 7px}.hero p{margin:0;color:var(--muted);font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}button,.btn{border:1px solid #344967;background:#1a2a45;color:var(--text);padding:10px 13px;border-radius:9px;font:inherit;cursor:pointer;text-decoration:none}button.primary{background:#24518c;border-color:#427ac2}button:hover,.btn:hover{border-color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{background:linear-gradient(145deg,#17243b,#111a2b);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.label{font-size:12px;color:var(--muted)}.value{font-size:22px;font-weight:750;margin-top:9px}.note{font-size:11px;color:var(--muted);margin-top:6px}
+.layout{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;margin-top:14px}.card h2{font-size:15px;margin:0 0 13px}.stack{display:grid;gap:10px}.service{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.service:last-child{border:0}.state{font-size:11px;color:var(--amber)}.state.ok{color:var(--green)}
+.drop{border:1px dashed #466184;border-radius:12px;padding:20px;text-align:center;color:var(--muted);margin-top:10px}.drop input{max-width:100%;margin-top:10px}.report{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#0b1425;padding:12px;border-radius:9px;font:12px ui-monospace,monospace;direction:ltr;text-align:left}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:25px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.hero{align-items:start;flex-direction:column}}
+@media(max-width:480px){header{padding:0 14px}main{padding:14px}.grid{gap:8px}.card{padding:12px}.value{font-size:18px}.hero h1{font-size:21px}}
+</style></head>
+<body>
+<header><div><div class="brand">Al <b>ver</b></div><div class="sub">CLOUD STUDIO · SILO CONTROL PLANE</div></div><div class="pill">REAL ORDERS DISABLED</div></header>
+<main>
+<section class="hero"><div><h1>مرکز فرمان ابری Al ver</h1><p>کنترل وضعیت موتور، دریافت گزارش‌های SILO و مشاهدهٔ خروجی تحلیل‌ها</p></div><div class="actions"><button id="refresh" class="primary">بررسی اتصال</button><button id="export">خروجی گزارش‌ها</button></div></section>
+<section class="grid">
+<div class="card"><div class="label">وضعیت API ابری</div><div class="value" id="api">در حال بررسی</div><div class="note" id="apiNote">اتصال امن به سرویس</div></div>
+<div class="card"><div class="label">پایگاه داده</div><div class="value" id="db">نامشخص</div><div class="note">Cloudflare D1 · پلن رایگان</div></div>
+<div class="card"><div class="label">گزارش‌های ذخیره‌شده</div><div class="value" id="count">—</div><div class="note">گزارش‌های تحقیق و پیش‌بینی</div></div>
+<div class="card"><div class="label">حالت اجرا</div><div class="value">فقط‌خواندنی</div><div class="note">بدون سفارش واقعی یا انتقال دارایی</div></div>
+</section>
+<section class="layout">
+<div class="card"><h2>اجزای زیرساخت</h2><div class="stack">
+<div class="service"><span>GitHub · کد و نسخه‌ها</span><span class="state ok">متصل به مخزن</span></div>
+<div class="service"><span>Kaggle · محاسبات اصلی</span><span class="state">نیازمند اجرای Notebook</span></div>
+<div class="service"><span>Google Colab · پشتیبان</span><span class="state">آمادهٔ جایگزینی</span></div>
+<div class="service"><span>Cloudflare Workers · API</span><span class="state" id="workerState">در انتظار استقرار</span></div>
+<div class="service"><span>Cloudflare D1 · ذخیره‌سازی</span><span class="state" id="storageState">در انتظار ساخت پایگاه داده</span></div>
+</div><p class="note">این پنل جایگزین وابستگی به سازندهٔ اپلیکیشن است؛ موتور تحلیل همچنان در Runner اجرا می‌شود.</p></div>
+<div class="card"><h2>گزارش آخر موتور SILO</h2><div class="note">گزارش JSON خروجی Runner را انتخاب کن تا در این پنل بررسی شود.</div>
+<div class="drop"><div>بارگذاری گزارش JSON</div><input id="reportFile" type="file" accept=".json,application/json"></div>
+<div id="report" class="report" style="margin-top:12px">هنوز گزارشی بارگذاری نشده است.</div>
+<div class="actions" style="margin-top:10px"><button id="send" class="primary" disabled>ارسال گزارش به فضای ابری</button><span class="note" id="sendNote">برای ارسال ابری، توکن محرمانهٔ سمت سرور لازم است.</span></div>
+</div>
+</section>
+<section class="card" style="margin-top:14px"><h2>آخرین گزارش‌های ثبت‌شده در فضای ابری</h2><div id="reports" class="note">در حال دریافت اطلاعات…</div></section>
+</main><footer>Al ver Cloud Studio · بدون کلید صرافی در مرورگر · سفارش واقعی و برداشت غیرفعال</footer>
+<script>
+const $=id=>document.getElementById(id);let selected=null,records=[];
+async function api(path,options){const r=await fetch('/api'+path,options);const data=await r.json().catch(()=>({error:'پاسخ نامعتبر سرور'}));if(!r.ok)throw Error(data.error||('HTTP '+r.status));return data}
+function showReport(v){$('report').textContent=JSON.stringify(v,null,2)}
+async function refresh(){ $('api').textContent='در حال بررسی';try{const h=await api('/health');$('api').textContent=h.status==='ok'?'متصل':'محدود';$('apiNote').textContent='پاسخ سرویس دریافت شد';$('db').textContent=h.database?'فعال':'تنظیم‌نشده';$('count').textContent=String(h.reportCount??'—');$('workerState').textContent='فعال';$('workerState').className='state ok';$('storageState').textContent=h.database?'فعال':'نیازمند پیکربندی';$('storageState').className='state '+(h.database?'ok':'');const d=await api('/reports?limit=8');records=d.reports||[];$('reports').textContent=records.length?records.map(x=>x.kind+' · '+x.createdAt).join('\n'):'هنوز گزارشی در فضای ابری ثبت نشده است.'}catch(e){$('api').textContent='آفلاین';$('apiNote').textContent=e.message;$('db').textContent='نامشخص';$('reports').textContent='API ابری هنوز مستقر نشده یا در دسترس نیست.';$('workerState').textContent='در انتظار استقرار'}}
+$('refresh').onclick=refresh;
+$('reportFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>262144)throw Error('حداکثر حجم گزارش ۲۵۶ کیلوبایت است');selected=JSON.parse(await f.text());if(!selected||typeof selected!=='object'||Array.isArray(selected))throw Error('ساختار JSON معتبر نیست');showReport(selected);$('send').disabled=false;$('sendNote').textContent='گزارش آمادهٔ ارسال است؛ ارسال فقط با توکن معتبر سرور انجام می‌شود.'}catch(err){selected=null;$('send').disabled=true;$('report').textContent=err.message}};
+$('send').onclick=()=>{$('sendNote').textContent='برای جلوگیری از افشای رمز، ارسال گزارش از این نسخهٔ مرورگری بدون نشست امن فعال نشده است. Runner باید با توکن ذخیره‌شده در Secrets گزارش را ارسال کند.'};
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify(records,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='alver-cloud-reports.json';a.click();URL.revokeObjectURL(a.href)};
+refresh();
+</script></body></html>
