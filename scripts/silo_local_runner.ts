@@ -41,7 +41,11 @@ if (paperEnabled) {
     riskPerTradePercent: numericEnv("ALVER_PAPER_RISK_PERCENT", DEFAULT_PAPER_CONFIG.riskPerTradePercent),
     maxPortfolioRiskPercent: numericEnv("ALVER_PAPER_MAX_PORTFOLIO_RISK", DEFAULT_PAPER_CONFIG.maxPortfolioRiskPercent),
     maxDailyLossPercent: numericEnv("ALVER_PAPER_MAX_DAILY_LOSS", DEFAULT_PAPER_CONFIG.maxDailyLossPercent),
-    maxDrawdownPercent: numericEnv("ALVER_PAPER_MAX_DRAWDOWN", DEFAULT_PAPER_CONFIG.maxDrawdownPercent)
+    maxDrawdownPercent: numericEnv("ALVER_PAPER_MAX_DRAWDOWN", DEFAULT_PAPER_CONFIG.maxDrawdownPercent),
+    maxOpenPositions: numericEnv("ALVER_PAPER_MAX_OPEN_POSITIONS", DEFAULT_PAPER_CONFIG.maxOpenPositions),
+    maxNotionalPercent: numericEnv("ALVER_PAPER_MAX_NOTIONAL_PERCENT", DEFAULT_PAPER_CONFIG.maxNotionalPercent),
+    feeBps: numericEnv("ALVER_PAPER_FEE_BPS", DEFAULT_PAPER_CONFIG.feeBps),
+    slippageBps: numericEnv("ALVER_PAPER_SLIPPAGE_BPS", DEFAULT_PAPER_CONFIG.slippageBps)
   };
   const outputDir = process.env.ALVER_OUTPUT_DIR || "alver_output";
   const statePath = process.env.ALVER_PAPER_STATE_PATH || join(outputDir, "paper_portfolio.json");
