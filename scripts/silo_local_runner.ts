@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { analyzeMarket } from "../src/trading/engine.ts";
 import { coordinateSiloV19 } from "../src/trading/silo-v19.ts";
-import { createPaperPortfolio, DEFAULT_PAPER_CONFIG, runPaperTradingCycle } from "../src/trading/paper-portfolio.ts";
+import { createPaperPortfolio, DEFAULT_PAPER_CONFIG, runPaperTradingCycle, summarizePaperAttribution } from "../src/trading/paper-portfolio.ts";
 
 const raw = readFileSync(0, "utf8");
 const input = JSON.parse(raw);
@@ -57,11 +57,14 @@ if (paperEnabled) {
     candle: { time: last.time, open: last.open, high: last.high, low: last.low, close: last.close },
     decision: silo.decision === "LONG" || silo.decision === "SHORT" ? silo.decision : "NO_TRADE",
     plan: silo.plan,
+    agentId: "silo-v1.9-coordinator",
+    strategyId: "SILO-v1.9",
     now
   }, paperConfig);
   writeFileSync(statePath, JSON.stringify(cycle.portfolio, null, 2), "utf8");
   paperTrading = { enabled: true, mode: "PAPER", currency: cycle.portfolio.currency,
-    snapshot: cycle.snapshot, events: cycle.events, statePath };
+    snapshot: cycle.snapshot, attribution: summarizePaperAttribution(cycle.portfolio),
+    events: cycle.events, statePath };
 }
 
 const output = {
