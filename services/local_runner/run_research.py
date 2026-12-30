@@ -110,6 +110,7 @@ def main():
         print("Kronos forecast completed.")
     from onchain_data import collect_onchain_context
     from cvd_data import collect_cvd
+    from orderflow_data import collect_orderflow
     print("Collecting read-only Bitcoin network context...")
     onchain_evidence = collect_onchain_context()
     print("Collecting free Binance raw-trade CVD...")
@@ -123,9 +124,17 @@ def main():
                         "observedAt": datetime.now(timezone.utc).isoformat(),
                         "limitations": ["CVD fetch failed; other SILO analysis continues."],
                         "warnings": [type(exc).__name__]}
+    print("Collecting Binance order flow and derivatives context...")
+    try:
+        orderflow_evidence = collect_orderflow(symbol, market_type)
+    except Exception as exc:
+        orderflow_evidence = {"provider": "Binance public market data", "symbol": symbol,
+                              "marketType": market_type, "status": "unavailable",
+                              "observedAt": datetime.now(timezone.utc).isoformat(),
+                              "warnings": ["Order Flow fetch failed; other SILO analysis continues.", type(exc).__name__]}
     payload = {"symbol": symbol, "venue":"BINANCE", "marketType":market_type,
                "interval":interval, "timeframes":frames, "kronosForecast":kforecast,
-               "onchainEvidence": onchain_evidence, "cvdEvidence": cvd_evidence,
+               "onchainEvidence": onchain_evidence, "cvdEvidence": cvd_evidence, "orderflowEvidence": orderflow_evidence,
                "provenance":{"marketDataSource":"Binance public "+market_type+" OHLCV",
                  "kronosStatus":kronos_status,
                  "kronosSourceCommit":KRONOS_COMMIT if kforecast else None,
