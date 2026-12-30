@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const make = (offset=0) => Array.from({length:60},(_,i)=>{
   const close=100+offset+i*0.08+Math.sin(i/3)*0.15;
@@ -10,8 +13,10 @@ const payload={symbol:"BTCUSDT",venue:"BINANCE",marketType:"spot",interval:"5m",
   cvdEvidence:{provider:"Binance public aggregate trades",symbol:"BTCUSDT",marketType:"spot",status:"available",
     windowTrades:1000,takerBuyQuote:65000,takerSellQuote:35000,deltaQuote:30000,deltaPercent:30,
     signal:"BUY_PRESSURE",observedAt:new Date().toISOString(),limitations:[]}};
+const outputDir = mkdtempSync(join(tmpdir(), "alver-paper-"));
 const run=spawnSync("npx",["--yes","tsx","scripts/silo_local_runner.ts"],{
-  input:JSON.stringify(payload),encoding:"utf8",timeout:120000
+  input:JSON.stringify(payload),encoding:"utf8",timeout:120000,
+  env:{...process.env,ALVER_OUTPUT_DIR:outputDir}
 });
 assert.equal(run.status,0,run.stderr);
 const result=JSON.parse(run.stdout);
@@ -20,6 +25,11 @@ assert.equal(result.executionEnabled,false);
 assert.equal(result.paperTrading.enabled,true);
 assert.equal(result.paperTrading.mode,"PAPER");
 assert.ok(Number.isFinite(result.paperTrading.snapshot.equity));
+const savedState = JSON.parse(readFileSync(join(outputDir,"paper_portfolio.json"),"utf8"));
+assert.equal(savedState.schemaVersion,1);
+assert.ok(Array.isArray(savedState.positions));
+assert.ok(Number.isFinite(savedState.updatedAt));
+rmSync(outputDir,{recursive:true,force:true});
 const paperTest=spawnSync("npx",["--yes","tsx","scripts/paper-trading.test.ts"],{encoding:"utf8",timeout:120000});
 assert.equal(paperTest.status,0,paperTest.stderr || paperTest.stdout);
 assert.equal(result.silo.specialistAgents.length,11);
