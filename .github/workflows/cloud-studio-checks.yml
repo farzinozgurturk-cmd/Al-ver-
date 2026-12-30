@@ -1,0 +1,30 @@
+name: Al ver Cloud Studio checks
+on:
+  pull_request:
+    paths:
+      - "cloud-studio/**"
+      - ".github/workflows/cloud-studio-checks.yml"
+  push:
+    branches: [main]
+    paths:
+      - "cloud-studio/**"
+      - ".github/workflows/cloud-studio-checks.yml"
+jobs:
+  worker-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Worker API tests
+        working-directory: cloud-studio
+        run: node --test worker/worker.test.mjs
+      - name: Run Runner publisher tests
+        working-directory: cloud-studio
+        run: python -m unittest runner.test_publish_report
+      - name: Check deployment configuration
+        run: |
+          test -f cloud-studio/wrangler.toml
+          test -f cloud-studio/migrations/0001_reports.sql
+          test -f cloud-studio/public/index.html
