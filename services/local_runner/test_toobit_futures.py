@@ -41,7 +41,7 @@ class ToobitConnectorTests(unittest.TestCase):
         self.assertIn("/api/v1/futures/positions?", session.get.call_args.args[0])
 
     def test_validate_contract_symbol_side_and_size(self):
-        base = {"symbol":"BTC-SWAP-USDT","side":"BUY_OPEN","type":"MARKET",
+        base = {"symbol":"BTC-SWAP-USDT","side":"BUY_OPEN","type":"LIMIT","priceType":"MARKET",
                 "quantity":"2","newClientOrderId":"alver-001"}
         self.assertEqual(ToobitClient.validate_futures_order(base)["quantity"], "2")
         with self.assertRaisesRegex(ValueError, "symbol"):
@@ -51,7 +51,7 @@ class ToobitConnectorTests(unittest.TestCase):
 
     def test_live_orders_are_hard_disabled(self):
         client = self.client()
-        order = {"symbol":"BTC-SWAP-USDT","side":"BUY_OPEN","type":"MARKET",
+        order = {"symbol":"BTC-SWAP-USDT","side":"BUY_OPEN","type":"LIMIT","priceType":"MARKET",
                  "quantity":"1","newClientOrderId":"alver-002"}
         with self.assertRaisesRegex(ToobitError, "hard-disabled"):
             client.place_futures_order(order, confirm_live=True)
