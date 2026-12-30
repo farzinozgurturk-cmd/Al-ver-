@@ -1,17 +1,20 @@
 const json = (data, status = 200, origin = "*") => new Response(JSON.stringify(data), {
   status,
-  headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": origin, "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type,authorization" }
+  headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "vary": "Origin", "access-control-allow-origin": origin, "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type,authorization" }
 });
 const allowedOrigin = (request, env) => {
   const origin = request.headers.get("Origin") || "";
   const allowed = env.ALLOWED_ORIGIN || "";
-  return !origin || !allowed || origin === allowed ? (allowed || "*") : null;
+  // Browser requests fail closed unless the exact production origin is configured.
+  // Requests without an Origin header are server-to-server and do not need CORS.
+  if (!origin) return allowed || "*";
+  return allowed && origin === allowed ? allowed : null;
 };
 export default {
   async fetch(request, env) {
     const origin = allowedOrigin(request, env);
-    if (!origin) return json({ error: "Origin not allowed" }, 403, "null");
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": origin, "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type,authorization", "access-control-max-age": "86400" } });
+    if (!origin) return json({ error: "Origin not allowed; configure ALLOWED_ORIGIN" }, 403, "null");
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": origin, "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type,authorization", "access-control-max-age": "86400", "vary": "Origin" } });
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS ? env.ASSETS.fetch(request) : json({ error: "Static assets binding unavailable" }, 404, origin);
     if (url.pathname === "/api/health" && request.method === "GET") {
@@ -39,8 +42,12 @@ export default {
       if (auth !== `Bearer ${env.ALVER_INGEST_TOKEN}`) return json({ error: "Unauthorized" }, 401, origin);
       const length = Number(request.headers.get("content-length") || 0);
       if (length > 262144) return json({ error: "Payload too large" }, 413, origin);
-      let body;
-      try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400, origin); }
+      let raw, body;
+      try {
+        raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 262144) return json({ error: "Payload too large" }, 413, origin);
+        body = JSON.parse(raw);
+      } catch { return json({ error: "Invalid JSON" }, 400, origin); }
       if (!body || !["research", "forecast", "portfolio"].includes(body.kind) || !body.payload || typeof body.payload !== "object" || Array.isArray(body.payload)) return json({ error: "Invalid report schema" }, 422, origin);
       const id = crypto.randomUUID();
       const createdAt = new Date().toISOString();
