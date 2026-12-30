@@ -167,6 +167,8 @@ class HyperCore:
                         original_total += len(chunk)
                         if packed_total > self.max_spill_bytes - self._spill_used:
                             raise MemoryError("HyperCore spill budget is full")
+                        if packed_total > shutil.disk_usage(self.storage_dir).free:
+                            raise OSError("Insufficient free disk space for HyperCore file tier")
                         (temp_folder / f"{index:08d}.z").write_bytes(packed)
                         index += 1
                 temp_folder.replace(folder)
