@@ -59,7 +59,7 @@ class HyperCore:
         self.storage_dir = Path(storage_dir or (Path(tempfile.gettempdir()) / "alver-hypercore"))
         self.storage_dir.mkdir(parents=True, exist_ok=True)
         detected = inspect_resources(self.storage_dir).logical_cpus
-        workers = detected if max_workers is None else max_workers
+        workers = min(detected, 4) if max_workers is None else max_workers
         if workers < 1:
             raise ValueError("max_workers must be at least 1")
         self.max_workers = min(workers, detected)
@@ -151,6 +151,7 @@ class HyperCore:
         temp_folder = folder.with_name(folder.name + ".tmp")
         with self._lock:
             self._remove_unlocked(key)
+            shutil.rmtree(temp_folder, ignore_errors=True)
             temp_folder.mkdir(parents=True, exist_ok=False)
             packed_total = 0
             original_total = 0
@@ -194,7 +195,9 @@ class HyperCore:
 
     def _check_spill_budget(self, amount: int) -> None:
         if amount > self.max_spill_bytes - self._spill_used:
-            raise MemoryError("HyperCore RAM and configured spill budgets are full")
+            raise MemoryError("HyperCore configured spill budget is full")
+        if amount > shutil.disk_usage(self.storage_dir).free:
+            raise OSError("Insufficient free disk space for HyperCore spill")
 
     def _remove_unlocked(self, key: str) -> bool:
         removed = False
