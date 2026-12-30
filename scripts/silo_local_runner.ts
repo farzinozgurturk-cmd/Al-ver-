@@ -19,7 +19,9 @@ const silo = coordinateSiloV19({
   engine,
   kronos: input.kronosForecast,
   onchainEvidence: input.onchainEvidence,
-  cvdEvidence: input.cvdEvidence
+  cvdEvidence: input.cvdEvidence,
+  orderflowEvidence: input.orderflowEvidence,
+  specialistPerformance: input.specialistPerformance
 });
 const output = {
   symbol: input.symbol,
@@ -32,6 +34,7 @@ const output = {
   provenance: input.provenance,
   onchainEvidence: input.onchainEvidence ?? { status: "unavailable", provider: "mempool.space", warnings: ["No on-chain payload supplied"] },
   cvdEvidence: input.cvdEvidence ?? { status: "unavailable", provider: "Binance public aggregate trades", symbol: input.symbol, marketType: input.marketType || "spot", windowTrades: 0, takerBuyQuote: 0, takerSellQuote: 0, deltaQuote: 0, deltaPercent: 0, signal: "BALANCED", observedAt: new Date(now).toISOString() },
+  orderflowEvidence: input.orderflowEvidence ?? { status: "unavailable", provider: "Binance public market data", warnings: ["No Order Flow payload supplied"] },
   researchOnly: true,
   executionEnabled: false
 };
