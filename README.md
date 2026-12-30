@@ -21,3 +21,14 @@ A Pine Script strategy titled **استراتژی روند-مومنتوم بیت�
 
 ## Runtime resilience update
 Kronos is an optional advisory component. If its source download, model loading, dependency import, or inference fails, the local runner continues with Binance completed OHLCV, the base engine, and the specialist agents; the saved JSON explicitly records whether Kronos was available, disabled, or unavailable. Set `ALVER_ENABLE_KRONOS=false` to skip Kronos. The Kaggle and Colab notebooks now default the forecast timeframe to `1h`, fetch and fast-forward to the latest `origin/main`, and do not install/clone Kronos in a mandatory setup cell. A missing Kronos forecast is not silently represented as a successful forecast.
+
+## Additional implemented research inputs
+
+- **Binance CVD:** the local runner collects a rolling snapshot of up to 1,000 aggregate trades and passes aggressive-buy/sell pressure to the tenth specialist. It is a limited snapshot, not exchange-wide cumulative volume.
+- **Bitcoin on-chain context:** mempool.space is the public fallback; an existing Bitcoin Core node can be used through read-only RPC secrets. Network congestion never independently creates a LONG/SHORT vote.
+- **KuCoin Classic Futures connector:** optional account/position read-only checks and non-matching test-order validation are implemented in `services/local_runner/kucoin_futures.py`. Credentials belong only in Kaggle/Colab Secrets. Live order calls remain double-gated and are not part of the active research runner.
+- **Three-candle forecast:** the v1.10 timeframe module and tests are present in `src/trading/forecast-timeframes.ts`; the forecast remains advisory, not a probability or guaranteed price path.
+
+## Verification boundary
+
+GitHub Actions on the current `main` commit pass the SILO API/local-runtime and v1.9 completion workflows. This validates repository tests and syntax only. A real Kaggle or Colab notebook session, external secrets, and Kronos model inference still require a manual runtime execution; do not treat them as verified until an output artifact is produced.
