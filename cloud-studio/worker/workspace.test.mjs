@@ -21,7 +21,7 @@ test("workspace includes mobile More navigation and real repository links", () =
 test("all inline scripts parse without syntax errors", () => {
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   assert.ok(scripts.length > 0);
-  for (const script of scripts) new vm.Script(script[1]);
+  for (let i = 0; i < scripts.length; i++) { try { new vm.Script(scripts[i][1], { filename: "cloud-studio-inline-" + i + ".js" }); } catch (error) { throw new Error("Inline script " + i + " failed to parse: " + error.stack); } }
 });
 
 test("workspace keeps real trading and credential entry disabled", () => {
