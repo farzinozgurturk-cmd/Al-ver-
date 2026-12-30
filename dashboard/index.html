@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Al ver — Control Desk</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#131c30;--line:#26344d;--muted:#91a1bb;--text:#edf3ff;--green:#32c48d;--red:#ff6b78;--blue:#77a9ff;--amber:#f2bd61}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#172544 0,transparent 34%),var(--bg);color:var(--text);font:14px system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#0b1020ed;backdrop-filter:blur(12px);z-index:2}
+.brand{font-size:20px;font-weight:800;letter-spacing:.3px}.brand span{color:var(--blue)}.sub{color:var(--muted);font-size:12px;margin-top:3px}
+.mode{border:1px solid #275c4c;color:var(--green);padding:7px 12px;border-radius:20px;font-weight:700;font-size:12px}
+.wrap{max-width:1400px;margin:auto;padding:20px}.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+button,.file{background:#1b2a45;color:var(--text);border:1px solid #344765;border-radius:9px;padding:9px 13px;font:inherit;cursor:pointer}
+button:hover,.file:hover{border-color:var(--blue)}button.primary{background:#244b85;border-color:#376bb6}button.danger{border-color:#74404b;color:#ff9ca5}
+.file input{display:none}.hint{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{background:linear-gradient(145deg,#17233a,#111a2b);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.k{color:var(--muted);font-size:12px}.v{font-size:25px;font-weight:750;margin-top:8px;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}.small{font-size:12px;color:var(--muted);margin-top:5px}
+.section{margin-top:16px}.section h2{font-size:15px;margin:0 0 11px}.two{display:grid;grid-template-columns:1.3fr 1fr;gap:12px}
+.bar{height:9px;background:#25334a;border-radius:8px;overflow:hidden;margin:9px 0}.bar>i{display:block;height:100%;background:var(--green);width:0}
+table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;padding:10px 9px;border-bottom:1px solid var(--line);font-size:12px}th{color:var(--muted);font-weight:600}td.num{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+.table-wrap{overflow:auto}.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed #344765;border-radius:12px}
+.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--amber)}
+.status{display:inline-flex;padding:4px 8px;border-radius:20px;background:#183c34;color:var(--green);font-size:11px}
+footer{padding:24px;color:var(--muted);font-size:11px;text-align:center}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}
+@media(max-width:520px){header{padding:13px}.wrap{padding:12px}.grid{gap:8px}.card{padding:12px}.v{font-size:20px}.mode{font-size:10px}}
+</style></head>
+<body>
+<header><div><div class="brand">Al <span>ver</span></div><div class="sub">SILO · Portfolio · Risk Control</div></div><div class="mode">PAPER ONLY · REAL ORDERS OFF</div></header>
+<main class="wrap">
+<div class="toolbar">
+<label class="file primary">بارگذاری فایل پرتفوی<input id="file" type="file" accept=".json,application/json"></label>
+<button id="export">خروجی JSON</button><button id="sample">نمایش نمونه</button><button id="clear" class="danger">پاک‌کردن دادهٔ نمایشی</button>
+<span id="source" class="hint">هنوز داده‌ای بارگذاری نشده است.</span>
+</div>
+<div class="grid">
+<div class="card"><div class="k">ارزش کل مجازی</div><div class="v" id="equity">—</div><div class="small">USDT · موجودی واقعی نیست</div></div>
+<div class="card"><div class="k">سود و زیان تحقق‌یافته</div><div class="v" id="realized">—</div><div class="small">پیش از کسر جداگانهٔ کارمزد نمایش داده می‌شود</div></div>
+<div class="card"><div class="k">سود و زیان باز</div><div class="v" id="unrealized">—</div><div class="small">بر اساس آخرین قیمت ذخیره‌شده</div></div>
+<div class="card"><div class="k">کارمزد پرداخت‌شده</div><div class="v" id="fees">—</div><div class="small">USDT</div></div>
+</div>
+<div class="two section">
+<div class="card"><h2>مرکز ریسک</h2>
+<div class="k">ریسک باز فعلی</div><div class="v" id="risk">—</div><div class="bar"><i id="riskbar"></i></div>
+<div class="small">حد ریسک تجمیعی پیش‌فرض: ۲٪ سرمایه</div>
+<div class="k" style="margin-top:17px">افت روزانه</div><div class="v" id="daily">—</div>
+<div class="bar"><i id="dailybar"></i></div><div class="small">حد توقف روزانه: ۲٪</div>
+<div class="k" style="margin-top:17px">افت از اوج سرمایه</div><div class="v" id="drawdown">—</div>
+<div class="bar"><i id="ddbar"></i></div><div class="small">حد افت کل: ۵٪</div>
+</div>
+<div class="card"><h2>وضعیت موتور</h2>
+<p><span class="status">شبیه‌سازی فعال در Runner</span></p>
+<p class="small">SILO v1.9 تصمیم‌ساز است؛ موتور مدیریت ریسک مستقل از عامل هوش مصنوعی عمل می‌کند.</p>
+<p class="small">توقف اضطراری: <b id="emergency" class="warn">—</b></p>
+<p class="small">تعداد موقعیت‌های باز: <b id="openCount">—</b></p>
+<p class="small">تعداد معاملات بسته‌شده: <b id="closedCount">—</b></p>
+<p class="small">آخرین به‌روزرسانی: <b id="updated">—</b></p>
+</div></div>
+<div class="card section"><h2>موقعیت‌های باز</h2><div class="table-wrap" id="positions"><div class="empty">برای مشاهده، فایل paper_portfolio.json را بارگذاری کنید.</div></div></div>
+<div class="card section"><h2>تاریخچه معاملات بسته‌شده</h2><div class="table-wrap" id="trades"><div class="empty">داده‌ای موجود نیست.</div></div></div>
+</main><footer>Al ver · نسخهٔ محلی و فقط‌خواندنی · بدون اتصال صرافی، بدون ارسال سفارش و بدون نگهداری کلید API</footer>
+<script>
+const $=id=>document.getElementById(id);let state=null;
+const n=x=>Number.isFinite(Number(x))?Number(x):0;
+const fmt=x=>n(x).toLocaleString('en-US',{maximumFractionDigits:4});
+const pct=x=>fmt(x)+'%';
+function metric(id,val){$(id).textContent=val}
+function paintBar(id,value,limit){$(id).style.width=Math.max(0,Math.min(100,n(value)/limit*100))+'%'}
+function table(headers,rows){if(!rows.length)return '<div class="empty">هیچ رکوردی ثبت نشده است.</div>';return '<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((v,i)=>'<td class="'+(i>1?'num':'')+'">'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function render(p){
+ state=p;const marks=p.lastMarks||{},positions=Array.isArray(p.positions)?p.positions:[],closed=Array.isArray(p.closedTrades)?p.closedTrades:[];
+ const unreal=positions.reduce((s,x)=>s+((n(marks[x.symbol])-n(x.entryPrice))*n(x.quantity)*(x.direction==='LONG'?1:-1)),0);
+ const equity=n(p.startingEquity)+n(p.realizedPnl)-n(p.feesPaid)+unreal;
+ const risk=positions.reduce((s,x)=>s+n(x.riskAtStop),0);
+ const daily=Math.max(0,(n(p.dayStartEquity)-equity)/Math.max(1,n(p.dayStartEquity))*100);
+ const dd=Math.max(0,(n(p.peakEquity)-equity)/Math.max(1,n(p.peakEquity))*100);
+ metric('equity',fmt(equity));metric('realized',fmt(p.realizedPnl));metric('unrealized',fmt(unreal));metric('fees',fmt(p.feesPaid));
+ metric('risk',fmt(risk)+' USDT');paintBar('riskbar',risk,Math.max(1,equity*.02));
+ metric('daily',pct(daily));paintBar('dailybar',daily,2);metric('drawdown',pct(dd));paintBar('ddbar',dd,5);
+ metric('emergency',p.emergencyStop?'فعال':'خاموش');metric('openCount',positions.length);metric('closedCount',closed.length);
+ metric('updated',p.updatedAt?new Date(p.updatedAt).toLocaleString():'—');
+ $('positions').innerHTML=table(['نماد','جهت','حجم','ورود','حد ضرر','اهداف','ریسک'],positions.map(x=>[x.symbol,x.direction,fmt(x.quantity),fmt(x.entryPrice),fmt(x.stopLoss),(x.targets||[]).map(fmt).join(' / '),fmt(x.riskAtStop)]));
+ $('trades').innerHTML=table(['نماد','جهت','دلیل خروج','قیمت ورود','قیمت خروج','سود خالص','کارمزد'],closed.slice().reverse().map(x=>[x.symbol,x.direction,x.exitReason,fmt(x.entryPrice),fmt(x.exitPrice),'<span class="'+(n(x.netPnl)>=0?'good':'bad')+'">'+fmt(x.netPnl)+'</span>',fmt(x.fees)]));
+ $('source').textContent='داده بارگذاری شد · '+(p.currency||'USDT')+' · فقط‌خواندنی';
+}
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const p=JSON.parse(await f.text());if(p.schemaVersion!==1||!Array.isArray(p.positions)||!Array.isArray(p.closedTrades))throw Error('ساختار فایل پرتفوی معتبر نیست');render(p)}catch(err){alert('خطا در خواندن فایل: '+err.message)}});
+$('export').onclick=()=>{if(!state)return alert('ابتدا فایل پرتفوی را بارگذاری کنید.');const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.href=u;a.download='alver-paper-portfolio.json';a.click();URL.revokeObjectURL(u)};
+$('sample').onclick=()=>render({schemaVersion:1,currency:'USDT',startingEquity:10000,realizedPnl:42.5,feesPaid:3.2,peakEquity:10100,dayStartEquity:10000,emergencyStop:false,positions:[{symbol:'BTCUSDT',direction:'LONG',quantity:.04,entryPrice:65000,stopLoss:64000,targets:[67000,68000],riskAtStop:41}],closedTrades:[{symbol:'ETHUSDT',direction:'LONG',exitReason:'TAKE_PROFIT',entryPrice:3200,exitPrice:3300,netPnl:18.4,fees:1.6}],lastMarks:{BTCUSDT:65800},updatedAt:Date.now()});
+$('clear').onclick=()=>{state=null;['equity','realized','unrealized','fees','risk','daily','drawdown','emergency','openCount','closedCount','updated'].forEach(id=>metric(id,'—'));['riskbar','dailybar','ddbar'].forEach(id=>$(id).style.width='0');$('positions').innerHTML='<div class="empty">برای مشاهده، فایل paper_portfolio.json را بارگذاری کنید.</div>';$('trades').innerHTML='<div class="empty">داده‌ای موجود نیست.</div>';$('source').textContent='هنوز داده‌ای بارگذاری نشده است.'};
+</script></body></html>
