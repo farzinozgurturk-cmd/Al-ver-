@@ -92,9 +92,10 @@ function openRisk(portfolio: PaperPortfolio): number {
 }
 export function snapshotPaperPortfolio(portfolio: PaperPortfolio,
   marks: Record<string, number> = {}): PaperSnapshot {
-  const equity = equityAt(portfolio, marks);
+  const combinedMarks = { ...portfolio.lastMarks, ...marks };
+  const equity = equityAt(portfolio, combinedMarks);
   return { equity, realizedEquity: portfolio.startingEquity + portfolio.realizedPnl - portfolio.feesPaid,
-    unrealizedPnl: unrealized(portfolio, marks), realizedPnl: portfolio.realizedPnl,
+    unrealizedPnl: unrealized(portfolio, combinedMarks), realizedPnl: portfolio.realizedPnl,
     feesPaid: portfolio.feesPaid, openRisk: openRisk(portfolio), openPositions: portfolio.positions.length,
     dailyLossPercent: Math.max(0, (portfolio.dayStartEquity - equity) / portfolio.dayStartEquity * 100),
     drawdownPercent: Math.max(0, (portfolio.peakEquity - equity) / portfolio.peakEquity * 100),
@@ -138,7 +139,7 @@ export function runPaperTradingCycle(portfolio: PaperPortfolio, input: PaperCycl
     throw new Error("Invalid paper trading cycle input");
   if (portfolio.schemaVersion !== 1 || !positive(portfolio.startingEquity) ||
       !Array.isArray(portfolio.positions) || !Array.isArray(portfolio.closedTrades) ||
-      !portfolio.lastProcessedCandleAtBySymbol)
+      !portfolio.lastProcessedCandleAtBySymbol || !portfolio.lastMarks)
     throw new Error("Unsupported or corrupt paper portfolio state");
   const symbol = input.symbol.toUpperCase();
   const lastTime = portfolio.lastProcessedCandleAtBySymbol[symbol];
