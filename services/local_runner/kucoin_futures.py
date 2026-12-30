@@ -23,6 +23,8 @@ from urllib.parse import urlencode
 import requests
 
 BASE_URL = "https://api-futures.kucoin.com"
+# Temporarily disabled: Al ver uses Toobit as its only exchange integration.
+KUCOIN_CONNECTOR_ENABLED = False
 KEY_VERSION = "2"
 
 
@@ -44,6 +46,10 @@ class KuCoinFuturesClient:
     @property
     def configured(self) -> bool:
         return bool(self.api_key and self.api_secret and self.api_passphrase)
+
+    def _assert_enabled(self) -> None:
+        if not KUCOIN_CONNECTOR_ENABLED:
+            raise KuCoinError("KuCoin connector is disabled. Toobit is the active exchange for Al ver.")
 
     def _headers(self, method: str, endpoint: str, body: str = "") -> dict[str, str]:
         if not self.configured:
