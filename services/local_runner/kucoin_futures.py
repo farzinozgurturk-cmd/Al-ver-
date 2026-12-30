@@ -86,6 +86,55 @@ class KuCoinFuturesClient:
             raise KuCoinError("KuCoin API returned an unsuccessful response")
         return result.get("data", {})
 
+    def contract_details(self, symbol: str) -> dict:
+        """Fetch public contract metadata; no API key or trading permission is required."""
+        symbol = str(symbol).upper()
+        if not re.fullmatch(r"[A-Z0-9]{3,30}", symbol):
+            raise ValueError("Invalid KuCoin futures contract symbol")
+        response = self.session.get(BASE_URL + "/api/v1/contracts/" + symbol, timeout=self.timeout)
+        response.raise_for_status()
+        result = response.json()
+        if not isinstance(result, dict) or result.get("code") != "200000" or not isinstance(result.get("data"), dict):
+            raise KuCoinError("KuCoin returned invalid contract metadata")
+        data = result["data"]
+        if data.get("symbol") != symbol:
+            raise KuCoinError("KuCoin contract metadata symbol mismatch")
+        return data
+
+    @staticmethod
+    def validate_order_against_contract(order: dict, contract: dict) -> dict:
+        clean = KuCoinFuturesClient.validate_order(order)
+        if not isinstance(contract, dict) or contract.get("symbol") != clean["symbol"]:
+            raise ValueError("Contract metadata does not match the order symbol")
+        if contract.get("status") != "Open":
+            raise ValueError("KuCoin contract is not open for trading")
+        try:
+            lot_size = float(contract["lotSize"])
+            max_qty = float(contract["maxOrderQty"])
+            market_max_qty = float(contract.get("marketMaxOrderQty", max_qty))
+            tick_size = float(contract["tickSize"])
+            max_price = float(contract["maxPrice"])
+            max_leverage = float(contract["maxLeverage"])
+        except (KeyError, TypeError, ValueError):
+            raise ValueError("KuCoin contract metadata is incomplete")
+        if not all(math.isfinite(x) and x > 0 for x in
+                   (lot_size, max_qty, market_max_qty, tick_size, max_price, max_leverage)):
+            raise ValueError("KuCoin contract metadata contains invalid limits")
+        if not math.isclose(clean["size"] / lot_size, round(clean["size"] / lot_size), abs_tol=1e-9):
+            raise ValueError("Order size does not match the contract lotSize")
+        quantity_limit = market_max_qty if clean["type"] == "market" else max_qty
+        if clean["size"] > quantity_limit:
+            raise ValueError("Order size exceeds the contract maximum")
+        if clean["type"] == "limit":
+            price = float(clean["price"])
+            if price > max_price:
+                raise ValueError("Limit price exceeds the contract maximum")
+            if not math.isclose(price / tick_size, round(price / tick_size), abs_tol=1e-8):
+                raise ValueError("Limit price does not match the contract tickSize")
+        if clean.get("leverage") is not None and clean["leverage"] > max_leverage:
+            raise ValueError("Leverage exceeds the contract maximum")
+        return clean
+
     def account_overview(self, currency: str = "USDT") -> dict:
         return self._request("GET", "/api/v1/account-overview", params={"currency": currency})
 
@@ -166,6 +215,8 @@ class KuCoinFuturesClient:
     def test_order(self, order: dict) -> dict:
         """KuCoin validates the order but does not send it to the matching engine."""
         clean = self.validate_order(order)
+        contract = self.contract_details(clean["symbol"])
+        clean = self.validate_order_against_contract(clean, contract)
         return self._request("POST", "/api/v1/orders/test", payload=clean)
 
     def place_order(self, order: dict, *, confirm_live: bool = False) -> dict:
@@ -175,6 +226,8 @@ class KuCoinFuturesClient:
         if os.getenv("ALVER_KUCOIN_LIVE_TRADING", "").lower() != "true":
             raise KuCoinError("Live order blocked: set ALVER_KUCOIN_LIVE_TRADING=true only after approval")
         clean = self.validate_order(order)
+        contract = self.contract_details(clean["symbol"])
+        clean = self.validate_order_against_contract(clean, contract)
         return self._request("POST", "/api/v1/orders", payload=clean)
 
 
