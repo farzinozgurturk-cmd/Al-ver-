@@ -43,6 +43,18 @@ Official references:
 - A hosted multi-user dashboard, authenticated control API and persistent database are a separate deployment stage. Do not expose exchange credentials or a trading API publicly.
 - Live trading remains disabled. No real orders, withdrawals or transfers are added here.
 
+## Exchange execution readiness — not enabled
+
+The Classic Futures connector is a separate adapter and is not called by the SILO research runner. Its current safeguards and remaining blockers are explicit:
+
+- Read-only account-position checks use the General permission; credentials are read from runtime secrets and are never printed.
+- Order input validation rejects malformed symbols, side/type, non-integer contract size, ambiguous `reduceOnly`, invalid client order IDs, non-finite limit prices, fractional leverage and overlong remarks.
+- The exchange's `/api/v1/orders/test` endpoint is available for non-matching validation; it does not place an order into the matching engine. The live endpoint is separately gated by a per-call confirmation and `ALVER_KUCOIN_LIVE_TRADING=true`.
+- **Not yet complete:** live adapter is not wired to SILO; public contract metadata (lot size, tick size, max quantity, contract multiplier and status) is not yet checked against every proposed order; paper risk sizing is not yet converted into exchange contract units; native stop/TP placement, order-state reconciliation, duplicate-submit recovery, and account/position-mode preflight are not complete.
+- Therefore the live endpoint must remain unused and the live environment flag must remain unset. Passing unit tests is not authorization or proof of exchange-account readiness.
+
+Official API references: [KuCoin Futures contract details](https://www.kucoin.com/docs-new/rest/futures-trading/market-data/get-symbol), [test order endpoint](https://www.kucoin.com/docs-new/rest/futures-trading/orders/add-order-test), and [live order endpoint](https://www.kucoin.com/docs-new/rest/futures-trading/orders/add-order).
+
 ## Verification boundary
 
 Run `npx --yes tsx scripts/paper-trading.test.ts` for the new unit tests. The `.github/workflows/paper-portfolio.yml` workflow runs both the paper lifecycle tests and the SILO runner integration test on relevant pull requests and pushes. GitHub-side source edits do not prove that the user's Kaggle/Colab runtime or an exchange account has executed successfully.
