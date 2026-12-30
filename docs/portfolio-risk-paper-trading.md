@@ -27,7 +27,7 @@ Official references:
 - `src/trading/paper-portfolio.ts`: deterministic virtual portfolio and risk governor.
 - `scripts/paper-trading.test.ts`: lifecycle, sizing, fees, TP, deduplication, emergency lock and resume checks.
 - Virtual starting equity defaults to 10,000 USDT and is not an exchange balance.
-- Defaults: 0.5% risk per trade, 2% aggregate open risk, 2% daily loss, 5% max drawdown, five concurrent positions, 100% maximum notional, 5 bps fees and 3 bps adverse slippage.
+- Risk sizing includes estimated stop-exit slippage and round-trip fees. Closed trades carry strategy/agent attribution and net P&L. Defaults: 0.5% risk per trade, 2% aggregate open risk, 2% daily loss, 5% max drawdown, five concurrent positions, 100% maximum notional, 5 bps fees and 3 bps adverse slippage.
 - If stop and target both appear inside one OHLC candle, simulation assumes the stop was hit first.
 - Closed trade history is capped at the latest 1,000 records.
 - Paper state is JSON and can be persisted by the research runner; Kaggle/Colab session storage is temporary and must not be mistaken for durable hosting.
@@ -43,4 +43,4 @@ Official references:
 
 ## Verification boundary
 
-Run `npx --yes tsx scripts/paper-trading.test.ts` for the new unit tests. GitHub-side source edits do not prove that the user's Kaggle/Colab runtime or an exchange account has executed successfully.
+Run `npx --yes tsx scripts/paper-trading.test.ts` for the new unit tests. The `.github/workflows/paper-portfolio.yml` workflow runs both the paper lifecycle tests and the SILO runner integration test on relevant pull requests and pushes. GitHub-side source edits do not prove that the user's Kaggle/Colab runtime or an exchange account has executed successfully.
