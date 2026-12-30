@@ -229,10 +229,11 @@ export function triggerPaperEmergencyStop(portfolio: PaperPortfolio, marks: Reco
   now: number, config: PaperConfig = DEFAULT_PAPER_CONFIG): PaperPortfolio {
   validatePaperConfig(config);
   if (!Number.isFinite(now) || now <= 0) throw new Error("Invalid emergency-stop timestamp");
+  for (const p of portfolio.positions) {
+    if (!positive(marks[p.symbol])) throw new Error("A valid emergency-stop mark is required for " + p.symbol);
+  }
   for (const p of [...portfolio.positions]) {
-    const mark = marks[p.symbol];
-    if (!positive(mark)) throw new Error("A valid emergency-stop mark is required for " + p.symbol);
-    closePosition(portfolio, p, mark, now, "EMERGENCY_STOP", config);
+    closePosition(portfolio, p, marks[p.symbol], now, "EMERGENCY_STOP", config);
   }
   portfolio.lastMarks = { ...portfolio.lastMarks, ...marks };
   portfolio.emergencyStop = true;
