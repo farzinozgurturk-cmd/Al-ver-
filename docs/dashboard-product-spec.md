@@ -87,6 +87,35 @@ A persistent header shows the selected market/symbol, timeframe, last data updat
 - Empty, stale or unavailable data is labeled; no fabricated balance, signal or status.
 - Responsive layout, keyboard access, readable contrast and fast initial render are release requirements.
 
+## Competitive product review and design decisions
+
+The following public product flows and official documentation were reviewed as reference patterns. Al ver uses the general interaction principles, not copied source code, proprietary layouts, branding or assets.
+
+### Hummingbot Condor
+- Entry flow: Telegram `/start` for service status, `/keys` for exchange credentials, then `/portfolio` to verify balances; `/web` opens a short-lived authenticated dashboard link.
+- Main areas: Portfolio, Trading, Executors, Agents and Bots. Portfolio includes historical value, asset distribution, positions and exchange breakdown; agent P&L is tracked separately.
+- Al ver decision: keep SILO agents and per-agent attribution visible, separate the portfolio from strategy/executor controls, and never expose long-lived login tokens in dashboard URLs.
+- References: https://hummingbot.org/blog/introducing-condor-the-open-source-harness-for-trading-agents/ and https://condor.hummingbot.org/introduction
+
+### 3Commas
+- Terminal flow: choose exchange/API and direction, select a market, choose order type, then configure entry, multiple take-profit targets, stop-loss, breakeven and trailing-stop behavior. Demo mode is an explicit account mode; the documented demo account uses virtual funds and real market data.
+- API security guidance: trading permission only, withdrawal permission disabled. Its current v2 transition documentation says the legacy v1 service was deactivated on 11 September 2026; Al ver should not depend on v1-specific UI or APIs.
+- Al ver decision: use a staged trade-review screen with market, side, size, entry, stop, targets, estimated fees/slippage and risk budget all visible before any future live approval. Paper mode must be a separate environment, never a small label on a live order form.
+- References: https://help.3commas.io/en/articles/16281054-trading-terminal-overview, https://help.3commas.io/en/articles/16281106-demo-trading-guide, https://help.3commas.io/en/articles/16281186-create-and-connect-api-keys, and https://help.3commas.io/en/articles/16245835-3commas-v2-everything-you-need-to-know
+
+### Altrady
+- Dashboard flow: a home overview with Positions, Markets, Bots and Balances; left navigation separates Trading, Charts, Bots, Portfolio and Market Explorer. Positions are divided into Pending, Open and Closed.
+- Trade flow: Smart Positions group entry, take-profit and stop-loss into one plan. The journal tracks net results after fees; Risk Management checks each order against an assigned risk profile before it reaches an exchange. API guidance keeps withdrawals disabled.
+- Al ver decision: preserve a clear Pending/Open/Closed lifecycle, show net P&L and fees separately, enforce deterministic risk checks before any order, and keep exchange balances separate from virtual equity.
+- References: https://help.altrady.com/en/start-here/take-a-tour-of-the-dashboard, https://help.altrady.com/en/start-here/what-is-altrady, https://help.altrady.com/en/trading-journal/how-altrady-enforces-risk-rules, and https://www.altrady.com/features
+
+### Resulting Al ver UX priorities
+1. Research, Paper and Live-disabled modes are persistent, unmistakable and financially isolated.
+2. The overview prioritizes equity, net performance, fees, open exposure, drawdown and data freshness.
+3. Every future order review must show the exact exchange, account, symbol, side, size, order type, leverage, margin mode, stop, targets, fee estimate and worst-case risk before approval.
+4. Risk checks are server-side/deterministic; agents can recommend but cannot raise risk limits or bypass vetoes.
+5. The first deliverable remains a local read-only dashboard. A hosted dashboard and live order controls are separate releases and require explicit authorization.
+
 ## Implementation boundary
 
 The current repository change adds the paper portfolio/risk engine and its runner integration. This document defines the next interface layer. A persistent hosted dashboard needs an approved always-on host and an authenticated API; Kaggle/Colab sessions are temporary compute and are not suitable as a 24/7 web server. Railway remains disabled and no paid hosting is introduced.
