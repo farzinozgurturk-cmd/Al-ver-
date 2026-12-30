@@ -5,6 +5,10 @@ from pathlib import Path
 from runtime import HyperCore, inspect_resources
 
 
+def square(value):
+    return value * value
+
+
 class HyperCoreTests(unittest.TestCase):
     def test_resource_snapshot(self):
         snap = inspect_resources()
@@ -34,6 +38,35 @@ class HyperCoreTests(unittest.TestCase):
         with HyperCore(max_workers=2) as core:
             self.assertEqual(core.submit(sum, [2, 3, 5]).result(timeout=2), 10)
 
+    def test_process_pool_cpu_task(self):
+        with HyperCore(max_workers=1) as core:
+            self.assertEqual(core.submit_cpu(square, 12).result(timeout=10), 144)
+
+    def test_chunked_file_streaming_round_trip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source.bin"
+            payload = bytes(range(256)) * 100
+            source.write_bytes(payload)
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=100_000, storage_dir=root / "store") as core:
+                self.assertEqual(core.store_file("dataset", source, chunk_size=333), len(payload))
+                self.assertEqual(b"".join(core.iter_file("dataset")), payload)
+                self.assertTrue(core.delete("dataset"))
+                self.assertEqual(core.resources()["streamed_files"], 0)
+
+    def test_file_budget_failure_cleans_temporary_data(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source.bin"
+            source.write_bytes(os.urandom(2048))
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=1, storage_dir=root / "store") as core:
+                with self.assertRaises(MemoryError):
+                    core.store_file("too-large", source, chunk_size=128)
+                self.assertFalse(any((root / "store").glob("*.tmp")))
+
 
 if __name__ == "__main__":
+    import os
     unittest.main()
