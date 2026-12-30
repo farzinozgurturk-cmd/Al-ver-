@@ -11,6 +11,7 @@ import base64
 import hashlib
 import hmac
 import json
+import math
 import os
 import re
 import sys
@@ -113,15 +114,21 @@ class KuCoinFuturesClient:
             raise ValueError("size must be a positive integer contract count")
         if size <= 0 or str(size) != str(order.get("size")):
             raise ValueError("size must be a positive integer contract count")
+        client_oid = str(order.get("clientOid") or uuid.uuid4().hex)
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", client_oid):
+            raise ValueError("clientOid must be 1-40 characters using letters, numbers, _ or -")
+        reduce_only = order.get("reduceOnly", False)
+        if not isinstance(reduce_only, bool):
+            raise ValueError("reduceOnly must be a boolean")
         clean = {
-            "clientOid": str(order.get("clientOid") or uuid.uuid4().hex),
+            "clientOid": client_oid,
             "symbol": symbol,
             "marginMode": str(order.get("marginMode", "ISOLATED")).upper(),
             "positionSide": str(order.get("positionSide", "BOTH")).upper(),
             "side": side,
             "type": order_type,
             "size": size,
-            "reduceOnly": bool(order.get("reduceOnly", False)),
+            "reduceOnly": reduce_only,
         }
         if clean["marginMode"] not in ("ISOLATED", "CROSS"):
             raise ValueError("marginMode must be ISOLATED or CROSS")
@@ -132,17 +139,28 @@ class KuCoinFuturesClient:
                 price = float(order.get("price", 0))
             except (TypeError, ValueError):
                 price = 0
-            if price <= 0:
-                raise ValueError("A positive price is required for limit orders")
+            if not math.isfinite(price) or price <= 0:
+                raise ValueError("A finite positive price is required for limit orders")
             clean["price"] = str(order["price"])
             clean["timeInForce"] = str(order.get("timeInForce", "GTC")).upper()
             if clean["timeInForce"] not in ("GTC", "IOC", "FOK"):
                 raise ValueError("timeInForce must be GTC, IOC, or FOK")
         if order.get("leverage") is not None:
-            leverage = int(order["leverage"])
+            raw_leverage = order["leverage"]
+            if isinstance(raw_leverage, bool) or not (
+                isinstance(raw_leverage, int) or
+                isinstance(raw_leverage, str) and re.fullmatch(r"\d+", raw_leverage)
+            ):
+                raise ValueError("leverage must be a whole integer")
+            leverage = int(raw_leverage)
             if not 1 <= leverage <= 100:
                 raise ValueError("leverage must be between 1 and 100; actual contract limits may be lower")
             clean["leverage"] = leverage
+        if order.get("remark") is not None:
+            remark = str(order["remark"])
+            if len(remark) > 100:
+                raise ValueError("remark must not exceed 100 characters")
+            clean["remark"] = remark
         return clean
 
     def test_order(self, order: dict) -> dict:
