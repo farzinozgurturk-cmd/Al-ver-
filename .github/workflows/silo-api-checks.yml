@@ -49,6 +49,7 @@ jobs:
           python -m py_compile services/local_runner/cvd_data.py
           python -m py_compile services/local_runner/orderflow_data.py
           python -m py_compile services/local_runner/timeframe_adapter.py
+          python -m py_compile services/local_runner/toobit_futures.py
           python -m py_compile services/local_runner/kucoin_futures.py
           python -m unittest discover -s services/local_runner -p "test_*.py"
       - name: Test TradingView webhook contract

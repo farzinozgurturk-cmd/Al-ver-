@@ -26,7 +26,7 @@ Kronos is an optional advisory component. If its source download, model loading,
 
 - **Binance CVD:** the local runner collects a rolling snapshot of up to 1,000 aggregate trades and passes aggressive-buy/sell pressure to the tenth specialist. It is a limited snapshot, not exchange-wide cumulative volume.
 - **Bitcoin on-chain context:** mempool.space is the public fallback; an existing Bitcoin Core node can be used through read-only RPC secrets. Network congestion never independently creates a LONG/SHORT vote.
-- **KuCoin Classic Futures connector:** optional account/position read-only checks and non-matching test-order validation are implemented in `services/local_runner/kucoin_futures.py`. Credentials belong only in Kaggle/Colab Secrets. Live order calls remain double-gated and are not part of the active research runner.
+- **Toobit USDT-M Futures connector:** Toobit is the sole active exchange target. Signed read-only balance, positions, and leverage/mode queries are implemented in `services/local_runner/toobit_futures.py`. Store credentials only in Kaggle/Colab Secrets. Live order placement is hard-disabled in this release. KuCoin network access is hard-disabled.
 - **Three-candle forecast:** the v1.10 timeframe module and tests are present in `src/trading/forecast-timeframes.ts`; the forecast remains advisory, not a probability or guaranteed price path.
 
 ## Verification boundary

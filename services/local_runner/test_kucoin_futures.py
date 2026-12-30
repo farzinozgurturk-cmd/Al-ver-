@@ -45,10 +45,9 @@ class KuCoinConnectorTests(unittest.TestCase):
         session = Mock()
         session.request.return_value = FakeResponse({"code": "200000", "data": [{"symbol": "XBTUSDTM"}]})
         client = self.client(session)
-        self.assertEqual(client.positions(), [{"symbol": "XBTUSDTM"}])
-        args = session.request.call_args
-        self.assertEqual(args.args[0], "GET")
-        self.assertIn("/api/v1/positions?currency=USDT", args.args[1])
+        with self.assertRaisesRegex(KuCoinError, "disabled"):
+            client.positions()
+        session.request.assert_not_called()
 
     def test_order_validation_and_limit_price(self):
         with self.assertRaisesRegex(ValueError, "positive price"):
@@ -95,13 +94,11 @@ class KuCoinConnectorTests(unittest.TestCase):
 
     def test_contract_metadata_is_public_and_validated_before_test_order(self):
         session = Mock()
-        session.get.return_value = FakeResponse({"code":"200000","data":self.contract()})
-        session.request.return_value = FakeResponse({"code":"200000","data":{"orderId":"test-id"}})
         client = self.client(session)
-        result = client.test_order({"symbol":"XBTUSDTM","side":"buy","size":1})
-        self.assertEqual(result["orderId"], "test-id")
-        self.assertIn("/api/v1/contracts/XBTUSDTM", session.get.call_args.args[0])
-        self.assertIn("/api/v1/orders/test", session.request.call_args.args[1])
+        with self.assertRaisesRegex(KuCoinError, "disabled"):
+            client.test_order({"symbol":"XBTUSDTM","side":"buy","size":1})
+        session.get.assert_not_called()
+        session.request.assert_not_called()
 
     def test_contract_limits_reject_bad_size_and_tick_price(self):
         order = {"symbol":"XBTUSDTM","side":"buy","size":2}
