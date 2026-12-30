@@ -20,7 +20,7 @@ jobs:
       - name: Run Worker API tests
         working-directory: cloud-studio
         run: node --test worker/worker.test.mjs
-      - name: Check deployment configuration
+      - name: Run Runner publisher tests\n        working-directory: cloud-studio\n        run: python -m unittest runner.test_publish_report\n      - name: Check deployment configuration
         run: |
           test -f cloud-studio/wrangler.toml
           test -f cloud-studio/worker/schema.sql
