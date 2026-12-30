@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -68,5 +69,4 @@ class HyperCoreTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    import os
     unittest.main()
