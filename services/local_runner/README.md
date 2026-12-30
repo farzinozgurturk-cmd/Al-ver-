@@ -22,7 +22,7 @@ The exact Hugging Face model and tokenizer commit SHAs are resolved at runtime a
 - Bitcoin network activity context from Bitcoin Core read-only JSON-RPC (`getblockchaininfo`, `getmempoolinfo`, `estimatesmartfee`, `getblockhash`, `getblockstats`) when configured; otherwise mempool.space public read-only endpoints.
 - Forex is deliberately blocked until a broker OHLCV feed and session-aware calendar are implemented.
 - Each notebook is manually started and runs only while its session is alive. This is not a 24/7 service, scheduler, public API, or TradingView webhook receiver.
-- The result is research-only. The runner sets reference equity to 1 only for risk-gate geometry; it does not calculate the user's actual account size and cannot place orders.
+- The result is research-only. The runner sets reference equity to 1 only for risk-gate geometry; it does not calculate the user's actual account size and cannot place orders. Toobit is the sole exchange integration target; read-only account/position checks are available through `toobit_futures.py`. KuCoin is disabled.
 - The old PostgreSQL queue API and hosted worker remain in the repository for compatibility, but are not used by this local runner.
 
 ## Local smoke test
