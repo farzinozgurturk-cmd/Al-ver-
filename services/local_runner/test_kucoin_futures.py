@@ -21,6 +21,11 @@ class FakeResponse:
 class KuCoinConnectorTests(unittest.TestCase):
     def client(self, session=None):
         return KuCoinFuturesClient("key", "secret", "passphrase", session=session or Mock())
+    def contract(self, **overrides):
+        data = {"symbol":"XBTUSDTM","status":"Open","lotSize":1,"maxOrderQty":100,
+                "marketMaxOrderQty":50,"tickSize":0.1,"maxPrice":1000000,"maxLeverage":50}
+        data.update(overrides)
+        return data
 
     def test_v2_auth_headers_are_signed(self):
         client = self.client()
@@ -88,13 +93,25 @@ class KuCoinConnectorTests(unittest.TestCase):
             with self.assertRaises(KuCoinError):
                 client.place_order({"symbol":"XBTUSDTM","side":"buy","size":1}, confirm_live=True)
 
-    def test_test_order_uses_non_matching_endpoint(self):
+    def test_contract_metadata_is_public_and_validated_before_test_order(self):
         session = Mock()
+        session.get.return_value = FakeResponse({"code":"200000","data":self.contract()})
         session.request.return_value = FakeResponse({"code":"200000","data":{"orderId":"test-id"}})
         client = self.client(session)
         result = client.test_order({"symbol":"XBTUSDTM","side":"buy","size":1})
         self.assertEqual(result["orderId"], "test-id")
+        self.assertIn("/api/v1/contracts/XBTUSDTM", session.get.call_args.args[0])
         self.assertIn("/api/v1/orders/test", session.request.call_args.args[1])
+
+    def test_contract_limits_reject_bad_size_and_tick_price(self):
+        order = {"symbol":"XBTUSDTM","side":"buy","size":2}
+        with self.assertRaisesRegex(ValueError, "contract maximum"):
+            KuCoinFuturesClient.validate_order_against_contract(order, self.contract(marketMaxOrderQty=1))
+        limit_order = {**order,"type":"limit","price":"100.05"}
+        with self.assertRaisesRegex(ValueError, "tickSize"):
+            KuCoinFuturesClient.validate_order_against_contract(limit_order, self.contract(tickSize=0.1))
+        with self.assertRaisesRegex(ValueError, "not open"):
+            KuCoinFuturesClient.validate_order_against_contract(order, self.contract(status="Closed"))
 
     def test_never_exposes_withdrawal_method(self):
         client = self.client()
