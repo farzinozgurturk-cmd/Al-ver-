@@ -205,8 +205,11 @@ export function runPaperTradingCycle(portfolio: PaperPortfolio, input: PaperCycl
   const expectedStopExit = adverse(plan.stopLoss, direction, config.slippageBps, false);
   const feeRate = config.feeBps / 10_000;
   const allInRiskPerUnit = Math.abs(entry - expectedStopExit) + entry * feeRate + Math.abs(expectedStopExit) * feeRate;
-  const quantity = Math.min(perTradeBudget / allInRiskPerUnit,
-    snapshot.equity * config.maxNotionalPercent / 100 / entry);
+  // The notional ceiling applies to the whole portfolio, not independently to each position.
+  const portfolioNotionalCap = snapshot.equity * config.maxNotionalPercent / 100;
+  const currentNotional = portfolio.positions.reduce((sum, p) => sum + Math.abs(p.entryPrice * p.quantity), 0);
+  const remainingNotional = Math.max(0, portfolioNotionalCap - currentNotional);
+  const quantity = Math.min(perTradeBudget / allInRiskPerUnit, remainingNotional / entry);
   const proposedRisk = quantity * allInRiskPerUnit;
   const portfolioRiskCap = snapshot.equity * config.maxPortfolioRiskPercent / 100;
   if (!positive(quantity) || proposedRisk > perTradeBudget + 1e-8 ||
