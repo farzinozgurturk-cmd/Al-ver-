@@ -39,3 +39,10 @@ GitHub Actions has passed the paper portfolio lifecycle, SILO runner integration
 The local runner now simulates SILO decisions in a virtual portfolio by default. It records equity, realized/unrealized P&L, fees, open risk, positions and closed trades in `ALVER_OUTPUT_DIR/paper_portfolio.json` (default virtual equity: 10,000 USDT; not a real exchange balance). Default risk limits: 0.5% per trade, 2% aggregate open risk, 2% daily loss, 5% drawdown, five open positions, plus conservative fee/slippage assumptions. Set `ALVER_PAPER_TRADING=false` to disable the simulation. The simulator cannot send real orders. Kaggle/Colab session storage is temporary; download the output artifact to preserve state between sessions.
 
 The read-only local dashboard is available at `dashboard/index.html` (open it in a browser and import `paper_portfolio.json` downloaded from Kaggle/Colab). It shows virtual equity, P&L, fees, risk, open positions, closed trades and agent/strategy attribution. See `dashboard/README.md`. A hosted multi-user dashboard, authenticated control API and persistent database are not deployed. Live execution remains disabled; no real exchange order can be sent by the research runner.
+
+
+## Independent Cloud Studio workspace
+
+Floot's useful workspace interaction model is being replaced with an original Al ver-owned workspace in `cloud-studio/public/index.html`. It includes project overview, preview, repository file navigation, SILO agents, research, paper portfolio, Kaggle/Colab runtimes, cloud reports, deployments, CI logs and settings. See [the workspace specification](docs/cloud-studio-workspace-spec.md).
+
+The workspace integrates existing repository modules by linking to their real source paths; it does not claim that a notebook, agent or cloud service is running merely because its code exists. The hosted app is not yet deployed: Cloudflare account authorization, a D1 database ID, exact allowed origin and a server-side ingestion secret are still required. Railway remains disabled and no paid service is authorized.

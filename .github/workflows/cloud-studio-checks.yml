@@ -5,7 +5,9 @@ on:
       - "cloud-studio/**"
       - ".github/workflows/cloud-studio-checks.yml"
   push:
-    branches: [main]
+    branches:
+      - main
+      - feature/alver-floot-style-workspace
     paths:
       - "cloud-studio/**"
       - ".github/workflows/cloud-studio-checks.yml"
@@ -20,6 +22,9 @@ jobs:
       - name: Run Worker API tests
         working-directory: cloud-studio
         run: node --test worker/worker.test.mjs
+      - name: Run Cloud Studio workspace smoke tests
+        working-directory: cloud-studio
+        run: node --test worker/workspace.test.mjs
       - name: Run Runner publisher tests
         working-directory: cloud-studio
         run: python -m unittest runner.test_publish_report

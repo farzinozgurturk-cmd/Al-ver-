@@ -2,56 +2,186 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0a1020"><title>Al ver · Cloud Studio</title>
+<meta name="theme-color" content="#101522"><title>Al ver Studio</title>
 <style>
-:root{color-scheme:dark;--bg:#0a1020;--panel:#121d31;--line:#263752;--muted:#91a3bd;--text:#edf4ff;--blue:#79aaff;--green:#42d3a0;--amber:#f2bf69;--red:#ff7885}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -15%,#203b68 0,transparent 42%),var(--bg);color:var(--text);font:14px system-ui,-apple-system,"Segoe UI",sans-serif}
-header{height:76px;padding:0 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#0a1020ed;backdrop-filter:blur(14px);z-index:5}
-.brand{font-size:21px;font-weight:850;letter-spacing:.3px}.brand b{color:var(--blue)}.sub{font-size:11px;color:var(--muted);margin-top:3px}
-.pill{border:1px solid #285c4c;color:var(--green);border-radius:20px;padding:7px 12px;font-size:11px;font-weight:700}
-main{max-width:1280px;margin:auto;padding:24px}.hero{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:20px}.hero h1{font-size:24px;margin:0 0 7px}.hero p{margin:0;color:var(--muted);font-size:12px}
-.actions{display:flex;gap:8px;flex-wrap:wrap}button,.btn{border:1px solid #344967;background:#1a2a45;color:var(--text);padding:10px 13px;border-radius:9px;font:inherit;cursor:pointer;text-decoration:none}button.primary{background:#24518c;border-color:#427ac2}button:hover,.btn:hover{border-color:var(--blue)}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{background:linear-gradient(145deg,#17243b,#111a2b);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.label{font-size:12px;color:var(--muted)}.value{font-size:22px;font-weight:750;margin-top:9px}.note{font-size:11px;color:var(--muted);margin-top:6px}
-.layout{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;margin-top:14px}.card h2{font-size:15px;margin:0 0 13px}.stack{display:grid;gap:10px}.service{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.service:last-child{border:0}.state{font-size:11px;color:var(--amber)}.state.ok{color:var(--green)}
-.drop{border:1px dashed #466184;border-radius:12px;padding:20px;text-align:center;color:var(--muted);margin-top:10px}.drop input{max-width:100%;margin-top:10px}.report{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#0b1425;padding:12px;border-radius:9px;font:12px ui-monospace,monospace;direction:ltr;text-align:left}
-footer{text-align:center;color:var(--muted);font-size:11px;padding:25px}
-@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.hero{align-items:start;flex-direction:column}}
-@media(max-width:480px){header{padding:0 14px}main{padding:14px}.grid{gap:8px}.card{padding:12px}.value{font-size:18px}.hero h1{font-size:21px}}
-</style></head>
+:root{color-scheme:dark;--bg:#0d111b;--side:#111827;--panel:#171f2e;--panel2:#1b2638;--line:#29364a;--text:#e9eef8;--muted:#91a0b7;--blue:#8bb4ff;--green:#4bd4a2;--amber:#f2bd67;--red:#ff7f8d;--purple:#b7a0ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}.app{min-height:100vh;display:grid;grid-template-columns:252px minmax(0,1fr)}
+.sidebar{background:var(--side);border-left:1px solid var(--line);height:100vh;position:sticky;top:0;display:flex;flex-direction:column;overflow:auto}
+.brand{height:66px;display:flex;align-items:center;padding:0 19px;border-bottom:1px solid var(--line);gap:10px}.mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(145deg,#8bb4ff,#6c7dff);display:grid;place-items:center;color:#0c1424;font-weight:900}.brand strong{font-size:17px;letter-spacing:.3px}.brand strong span{color:var(--blue)}.workspace{margin:15px 12px 9px;padding:11px;border:1px solid var(--line);border-radius:10px;background:#151e2d}.wslabel{font-size:10px;color:var(--muted)}.wsname{font-weight:700;margin-top:3px;display:flex;justify-content:space-between;align-items:center}
+.navgroup{padding:9px 10px 3px}.navtitle{font-size:10px;color:#75849c;padding:7px 10px}.navitem{display:flex;align-items:center;gap:11px;padding:8px 11px;border-radius:8px;color:#b8c4d6;text-decoration:none;margin:2px 0;cursor:pointer;border:0;background:transparent;width:100%;text-align:right}.navitem:hover{background:#1b2638;color:white}.navitem.active{background:#243550;color:#dce9ff}.ico{width:18px;text-align:center;color:#93a9c8;font-size:15px}.navitem.active .ico{color:var(--blue)}.navfoot{margin-top:auto;padding:13px;border-top:1px solid var(--line)}.repo{display:block;color:var(--muted);font-size:11px;text-decoration:none;padding:7px}.repo:hover{color:var(--blue)}
+.main{min-width:0}.topbar{height:66px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 25px;position:sticky;top:0;background:#0d111bf2;backdrop-filter:blur(14px);z-index:5}.crumb{color:var(--muted);font-size:12px}.crumb b{color:var(--text)}.topright{display:flex;align-items:center;gap:10px}.mode{font-size:10px;border:1px solid #6c5634;color:var(--amber);border-radius:20px;padding:5px 10px}.avatar{width:30px;height:30px;border-radius:50%;background:#293a55;display:grid;place-items:center;color:#cfe0ff;font-weight:700}
+.content{max-width:1500px;margin:auto;padding:25px}.pagehead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:21px}.pagehead h1{font-size:22px;margin:0 0 4px}.pagehead p{color:var(--muted);margin:0;font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid #35445c;background:#202c40;border-radius:8px;padding:8px 12px}.btn:hover{border-color:var(--blue)}.btn.primary{background:#315c98;border-color:#487bc2}.btn:disabled{opacity:.45;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px;min-width:0}.card h3{font-size:13px;margin:0 0 12px}.muted{color:var(--muted)}.metric{font-size:22px;font-weight:750;margin-top:5px;direction:ltr;text-align:right}.tiny{font-size:10px;color:var(--muted)}.tag{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);padding:3px 8px;border-radius:20px;font-size:10px;color:var(--muted);white-space:nowrap}.tag.ok{border-color:#275844;color:var(--green)}.tag.warn{border-color:#665333;color:var(--amber)}.tag.info{border-color:#354d70;color:var(--blue)}.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.cols{display:grid;grid-template-columns:1.35fr 1fr;gap:13px;margin-top:13px}.stack{display:grid;gap:10px}.rowitem{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.rowitem:last-child{border:0}.rowleft{display:flex;align-items:center;gap:10px;min-width:0}.tile{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:#24344b;color:#b8d0ff}.rowtitle{font-weight:650}.rowdesc{font-size:10px;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tilecard{padding:13px;border:1px solid var(--line);border-radius:10px;background:#141d2b}.tilecard b{display:block;margin:6px 0 2px}.tilecard span{font-size:10px;color:var(--muted)}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;padding:10px 9px;border-bottom:1px solid var(--line);font-size:11px}th{color:var(--muted);font-weight:600}.empty{padding:26px;text-align:center;border:1px dashed #3b4960;border-radius:10px;color:var(--muted)}
+.filetree{display:grid;gap:4px}.filelink{display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border-radius:7px;text-decoration:none;color:#c9d5e7;background:#141d2b;border:1px solid transparent}.filelink:hover{border-color:#425879;background:#19263a}.filelink small{color:var(--muted);direction:ltr}.agentgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.agent{border:1px solid var(--line);background:#141d2b;border-radius:10px;padding:13px}.agenttop{display:flex;align-items:center;justify-content:space-between}.agent b{font-size:12px}.agent p{font-size:10px;color:var(--muted);margin:7px 0 0}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;background:#0b111c;border:1px solid var(--line);padding:13px;border-radius:9px;max-height:340px;overflow:auto;font:11px/1.6 ui-monospace,monospace}
+input,textarea{background:#0f1724;color:var(--text);border:1px solid #34435a;border-radius:8px;padding:9px;width:100%}textarea{min-height:110px;resize:vertical}.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:11px;color:var(--muted)}
+.preview{background:#f6f8fc;color:#1b2433;border-radius:10px;min-height:240px;padding:18px}.preview .fakebar{height:10px;width:35%;background:#dce4ef;border-radius:8px;margin-bottom:18px}.preview .fakehero{height:58px;background:#e7edf7;border-radius:8px;margin-bottom:12px}.preview .fakecards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.preview .fakecards i{height:70px;background:#e9eef6;border-radius:8px}
+.mobilebar{display:none}
+@media(max-width:1050px){.app{grid-template-columns:220px minmax(0,1fr)}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.agentgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.app{display:block}.sidebar{display:none}.topbar{height:56px;padding:0 14px}.content{padding:16px 13px 85px}.pagehead{flex-direction:column}.cols{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}.mobilebar{display:flex;position:fixed;bottom:0;left:0;right:0;background:#111827f5;border-top:1px solid var(--line);z-index:10;justify-content:space-around;padding:6px 2px calc(6px + env(safe-area-inset-bottom))}.mobilebar button{background:none;border:0;color:var(--muted);font-size:9px;display:grid;justify-items:center;gap:2px;padding:4px}.mobilebar button.active{color:var(--blue)}.mobilebar i{font-style:normal;font-size:17px}.agentgrid{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.grid{gap:8px}.card{padding:11px}.metric{font-size:19px}.agentgrid{grid-template-columns:1fr}.topright .mode{display:none}}
+</style>
+</head>
 <body>
-<header><div><div class="brand">Al <b>ver</b></div><div class="sub">CLOUD STUDIO · SILO CONTROL PLANE</div></div><div class="pill">REAL ORDERS DISABLED</div></header>
-<main>
-<section class="hero"><div><h1>مرکز فرمان ابری Al ver</h1><p>کنترل وضعیت موتور، دریافت گزارش‌های SILO و مشاهدهٔ خروجی تحلیل‌ها</p></div><div class="actions"><button id="refresh" class="primary">بررسی اتصال</button><button id="export">خروجی گزارش‌ها</button></div></section>
-<section class="grid">
-<div class="card"><div class="label">وضعیت API ابری</div><div class="value" id="api">در حال بررسی</div><div class="note" id="apiNote">اتصال امن به سرویس</div></div>
-<div class="card"><div class="label">پایگاه داده</div><div class="value" id="db">نامشخص</div><div class="note">Cloudflare D1 · پلن رایگان</div></div>
-<div class="card"><div class="label">گزارش‌های ذخیره‌شده</div><div class="value" id="count">—</div><div class="note">گزارش‌های تحقیق و پیش‌بینی</div></div>
-<div class="card"><div class="label">حالت اجرا</div><div class="value">فقط‌خواندنی</div><div class="note">بدون سفارش واقعی یا انتقال دارایی</div></div>
-</section>
-<section class="layout">
-<div class="card"><h2>اجزای زیرساخت</h2><div class="stack">
-<div class="service"><span>GitHub · کد و نسخه‌ها</span><span class="state ok">متصل به مخزن</span></div>
-<div class="service"><span>Kaggle · محاسبات اصلی</span><span class="state">نیازمند اجرای Notebook</span></div>
-<div class="service"><span>Google Colab · پشتیبان</span><span class="state">آمادهٔ جایگزینی</span></div>
-<div class="service"><span>Cloudflare Workers · API</span><span class="state" id="workerState">در انتظار استقرار</span></div>
-<div class="service"><span>Cloudflare D1 · ذخیره‌سازی</span><span class="state" id="storageState">در انتظار ساخت پایگاه داده</span></div>
-</div><p class="note">این پنل جایگزین وابستگی به سازندهٔ اپلیکیشن است؛ موتور تحلیل همچنان در Runner اجرا می‌شود.</p></div>
-<div class="card"><h2>گزارش آخر موتور SILO</h2><div class="note">گزارش JSON خروجی Runner را انتخاب کن تا در این پنل بررسی شود.</div>
-<div class="drop"><div>بارگذاری گزارش JSON</div><input id="reportFile" type="file" accept=".json,application/json"></div>
-<div id="report" class="report" style="margin-top:12px">هنوز گزارشی بارگذاری نشده است.</div>
-<div class="actions" style="margin-top:10px"><button id="send" class="primary" disabled>ارسال گزارش به فضای ابری</button><span class="note" id="sendNote">برای ارسال ابری، توکن محرمانهٔ سمت سرور لازم است.</span></div>
+<div class="app">
+<aside class="sidebar">
+ <div class="brand"><div class="mark">A</div><strong>Al <span>ver</span></strong></div>
+ <div class="workspace"><div class="wslabel">فضای کاری فعال</div><div class="wsname">Al ver · Main <span>⌄</span></div><div class="tiny">مخزن اصلی · شاخه main</div></div>
+ <nav id="sideNav">
+  <div class="navgroup"><div class="navtitle">WORKSPACE</div>
+   <button class="navitem active" data-page="overview"><span class="ico">⌂</span>نمای کلی</button>
+   <button class="navitem" data-page="preview"><span class="ico">▣</span>پیش‌نمایش برنامه</button>
+   <button class="navitem" data-page="files"><span class="ico">▤</span>فایل‌ها و کد</button>
+  </div>
+  <div class="navgroup"><div class="navtitle">BUILD & RUN</div>
+   <button class="navitem" data-page="agents"><span class="ico">✧</span>عامل‌های هوشمند SILO</button>
+   <button class="navitem" data-page="research"><span class="ico">⌁</span>تحلیل و استراتژی</button>
+   <button class="navitem" data-page="portfolio"><span class="ico">▥</span>پرتفوی آزمایشی</button>
+   <button class="navitem" data-page="runtimes"><span class="ico">◈</span>محیط‌های اجرا</button>
+  </div>
+  <div class="navgroup"><div class="navtitle">MANAGE</div>
+   <button class="navitem" data-page="database"><span class="ico">▦</span>پایگاه داده و گزارش‌ها</button>
+   <button class="navitem" data-page="deployments"><span class="ico">⇧</span>استقرارها</button>
+   <button class="navitem" data-page="logs"><span class="ico">≡</span>گزارش اجرا و CI</button>
+   <button class="navitem" data-page="settings"><span class="ico">⚙</span>تنظیمات پروژه</button>
+  </div>
+ </nav>
+ <div class="navfoot"><a class="repo" href="https://github.com/farzinozgurturk-cmd/Al-ver-" target="_blank" rel="noreferrer">↗ بازکردن مخزن GitHub</a><div class="tiny">نسخهٔ مستقل · بدون وابستگی به Floot</div></div>
+</aside>
+<main class="main">
+ <header class="topbar"><div class="crumb">فضای کاری <span class="muted">/</span> <b id="crumb">نمای کلی</b></div><div class="topright"><span class="mode">LIVE DISABLED · PAPER / RESEARCH</span><span class="tag info">main</span><div class="avatar">A</div></div></header>
+ <section class="content" id="view"></section>
+</main>
 </div>
-</section>
-<section class="card" style="margin-top:14px"><h2>آخرین گزارش‌های ثبت‌شده در فضای ابری</h2><div id="reports" class="note">در حال دریافت اطلاعات…</div></section>
-</main><footer>Al ver Cloud Studio · بدون کلید صرافی در مرورگر · سفارش واقعی و برداشت غیرفعال</footer>
+<nav class="mobilebar" id="mobileNav">
+ <button class="active" data-page="overview"><i>⌂</i>خانه</button><button data-page="files"><i>▤</i>فایل‌ها</button><button data-page="agents"><i>✧</i>عامل‌ها</button><button data-page="runtimes"><i>◈</i>اجرا</button><button data-page="more"><i>⋯</i>بیشتر</button>
+</nav>
 <script>
-const $=id=>document.getElementById(id);let selected=null,records=[];
-async function api(path,options){const r=await fetch('/api'+path,options);const data=await r.json().catch(()=>({error:'پاسخ نامعتبر سرور'}));if(!r.ok)throw Error(data.error||('HTTP '+r.status));return data}
-function showReport(v){$('report').textContent=JSON.stringify(v,null,2)}
-async function refresh(){ $('api').textContent='در حال بررسی';try{const h=await api('/health');$('api').textContent=h.status==='ok'?'متصل':'محدود';$('apiNote').textContent='پاسخ سرویس دریافت شد';$('db').textContent=h.database?'فعال':'تنظیم‌نشده';$('count').textContent=String(h.reportCount??'—');$('workerState').textContent='فعال';$('workerState').className='state ok';$('storageState').textContent=h.database?'فعال':'نیازمند پیکربندی';$('storageState').className='state '+(h.database?'ok':'');const d=await api('/reports?limit=8');records=d.reports||[];$('reports').textContent=records.length?records.map(x=>x.kind+' · '+x.createdAt).join('\n'):'هنوز گزارشی در فضای ابری ثبت نشده است.'}catch(e){$('api').textContent='آفلاین';$('apiNote').textContent=e.message;$('db').textContent='نامشخص';$('reports').textContent='API ابری هنوز مستقر نشده یا در دسترس نیست.';$('workerState').textContent='در انتظار استقرار'}}
-$('refresh').onclick=refresh;
-$('reportFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>262144)throw Error('حداکثر حجم گزارش ۲۵۶ کیلوبایت است');selected=JSON.parse(await f.text());if(!selected||typeof selected!=='object'||Array.isArray(selected))throw Error('ساختار JSON معتبر نیست');showReport(selected);$('send').disabled=false;$('sendNote').textContent='گزارش آمادهٔ ارسال است؛ ارسال فقط با توکن معتبر سرور انجام می‌شود.'}catch(err){selected=null;$('send').disabled=true;$('report').textContent=err.message}};
-$('send').onclick=()=>{$('sendNote').textContent='برای جلوگیری از افشای رمز، ارسال گزارش از این نسخهٔ مرورگری بدون نشست امن فعال نشده است. Runner باید با توکن ذخیره‌شده در Secrets گزارش را ارسال کند.'};
-$('export').onclick=()=>{const blob=new Blob([JSON.stringify(records,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='alver-cloud-reports.json';a.click();URL.revokeObjectURL(a.href)};
-refresh();
-</script></body></html>
+const ROOT='https://github.com/farzinozgurturk-cmd/Al-ver-/blob/main/';
+const pages={
+ overview:['نمای کلی','وضعیت پروژه، سرویس‌ها و فعالیت‌های اخیر Al ver'],
+ preview:['پیش‌نمایش برنامه','نمایش پوستهٔ برنامه و مسیرهای اصلی فضای کاری'],
+ files:['فایل‌ها و کد','ساختار واقعی مخزن GitHub و دسترسی مستقیم به فایل‌ها'],
+ agents:['عامل‌های هوشمند SILO','عامل‌های تخصصی ثبت‌شده در کد پروژه؛ وضعیت اجرا فقط با خروجی واقعی مشخص می‌شود'],
+ research:['تحلیل و استراتژی','موتور پژوهش، پیش‌بینی چند کندلی، Kronos و ابزارهای داده'],
+ portfolio:['پرتفوی آزمایشی','حساب مجازی، ریسک و تاریخچه؛ بدون سفارش واقعی'],
+ runtimes:['محیط‌های اجرا','Kaggle محیط اصلی محاسبات و Colab محیط پشتیبان'],
+ database:['پایگاه داده و گزارش‌ها','گزارش‌های ابری و وضعیت ذخیره‌سازی'],
+ deployments:['استقرارها','وضعیت انتشار Cloud Studio و پیکربندی زیرساخت'],
+ logs:['گزارش اجرا و CI','تاریخچهٔ کنترل کیفیت GitHub Actions'],
+ settings:['تنظیمات پروژه','پیکربندی سرویس‌ها و مرزهای امنیتی'],
+ more:['بخش‌های فضای کاری','دسترسی به همهٔ بخش‌های Al ver Studio']
+};
+const files=[
+ ['موتور SILO','src/trading/silo-v19','src/trading/silo-v19'],
+ ['هماهنگ‌کننده و عامل‌ها','src/trading','src/trading'],
+ ['Runner پژوهش','services/local_runner/run_research.py','services/local_runner/run_research.py'],
+ ['اتصال Toobit فقط‌خواندنی','services/local_runner/toobit_futures.py','services/local_runner/toobit_futures.py'],
+ ['عامل‌های API','services/silo_api','services/silo_api'],
+ ['سرویس Kronos','services/kronos_api/main.py','services/kronos_api/main.py'],
+ ['Worker محیط Kaggle','services/kaggle_worker/worker.py','services/kaggle_worker/worker.py'],
+ ['Notebook اصلی Kaggle','notebooks/kaggle_silo_worker.ipynb','notebooks/kaggle_silo_worker.ipynb'],
+ ['Notebook پشتیبان Colab','notebooks/colab_silo_research.ipynb','notebooks/colab_silo_research.ipynb'],
+ ['پرتفوی و معاملات آزمایشی','scripts/paper-trading.test.ts','scripts/paper-trading.test.ts'],
+ ['داشبورد پرتفوی','dashboard/index.html','dashboard/index.html'],
+ ['API فضای ابری','cloud-studio/worker/index.mjs','cloud-studio/worker/index.mjs'],
+ ['پوسته Cloud Studio','cloud-studio/public/index.html','cloud-studio/public/index.html'],
+ ['پیکربندی استقرار','cloud-studio/wrangler.toml','cloud-studio/wrangler.toml'],
+ ['مستندات محصول','docs/dashboard-product-spec.md','docs/dashboard-product-spec.md'],
+ ['مستندات معماری','README.md','README.md']
+];
+const agents=[
+ ['Trend','ساختار روند و جهت بازار'],['Momentum','قدرت و شتاب حرکت'],['Volume','حجم و فشار معاملات'],['Volatility','نوسان و دامنه حرکت'],
+ ['FVG','شکاف ارزش منصفانه'],['Gold','تحلیل تخصصی طلا'],['News','زمینه خبری بازار'],['Risk','کنترل ریسک مستقل'],
+ ['On-Chain Intelligence','داده‌های شبکه بیت‌کوین'],['CVD','فشار خرید و فروش تهاجمی']
+];
+let reportRecords=[],current='overview',health=null,selectedReport=null;
+const $=id=>document.getElementById(id);
+function tag(text,kind='info'){return '<span class="tag '+kind+'"><i class="dot"></i>'+text+'</span>'}
+function pageHead(title,desc,buttons=''){return '<div class="pagehead"><div><h1>'+title+'</h1><p>'+desc+'</p></div><div class="actions">'+buttons+'</div></div>'}
+function card(title,body){return '<article class="card"><h3>'+title+'</h3>'+body+'</article>'}
+function go(name){current=name;document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===name));$('crumb').textContent=pages[name][0];render()}
+function overview(){return pageHead('فضای کاری Al ver','محیط توسعه و مدیریت مستقل پروژه؛ ساختار Floot-style با اتصال به مخزن واقعی.', '<button class="btn" onclick="refreshAll()">↻ تازه‌سازی وضعیت</button><a class="btn primary" href="https://github.com/farzinozgurturk-cmd/Al-ver-" target="_blank" rel="noreferrer">بازکردن مخزن ↗</a>')+
+ '<div class="grid">'+
+ card('وضعیت مخزن','<div class="metric" style="font-size:18px">متصل</div><div class="tiny">GitHub · main</div>'+tag('کد و نسخه‌ها در دسترس','ok'))+
+ card('API فضای ابری','<div class="metric" id="apiMetric">در انتظار بررسی</div><div class="tiny" id="apiSub">Cloudflare Worker</div>'+tag('نیازمند استقرار','warn'))+
+ card('عامل‌های تخصصی','<div class="metric">۱۰</div><div class="tiny">ماژول‌های تعریف‌شده در پروژه</div>'+tag('کد در مخزن؛ اجرا تأیید نشده','info'))+
+ card('حالت عملیاتی','<div class="metric" style="font-size:18px">Research / Paper</div><div class="tiny">معاملات واقعی و برداشت غیرفعال</div>'+tag('ایمن','ok'))+
+ '</div><div class="cols">'+
+ card('محیط‌های پروژه','<div class="stack">'+
+ row('GitHub','کد اصلی، نسخه‌بندی و CI','متصل','ok','⌘')+
+ row('Kaggle','محاسبات اصلی و اجرای SILO','نیازمند اجرای Notebook','warn','◈')+
+ row('Google Colab','محیط محاسباتی پشتیبان','آمادهٔ استفاده','info','◈')+
+ row('Cloudflare Workers + D1','میزبانی API و گزارش‌های ابری','در انتظار راه‌اندازی','warn','☁')+
+ '</div>')+
+ card('میانبرهای فضای کاری','<div class="tiles">'+
+ '<button class="tilecard" data-page="files"><b>▤ فایل‌ها و کد</b><span>ساختار مخزن و ویرایش در GitHub</span></button>'+
+ '<button class="tilecard" data-page="agents"><b>✧ عامل‌های SILO</b><span>۱۰ عامل تخصصی</span></button>'+
+ '<button class="tilecard" data-page="runtimes"><b>◈ محیط اجرا</b><span>Kaggle و Colab</span></button>'+
+ '<button class="tilecard" data-page="database"><b>▦ گزارش‌ها</b><span>ذخیره‌سازی ابری</span></button>'+
+ '<button class="tilecard" data-page="deployments"><b>⇧ استقرار</b><span>Cloud Studio</span></button>'+
+ '<button class="tilecard" data-page="settings"><b>⚙ تنظیمات</b><span>امنیت و پیکربندی</span></button>'+
+ '</div>')+'</div><div class="cols">'+
+ card('فعالیت‌های ثبت‌شده','<div class="rowitem"><div><b>Cloud Studio</b><div class="rowdesc">پوستهٔ فضای کاری مستقل در حال توسعه</div></div>'+tag('این نسخه','info')+'</div><div class="rowitem"><div><b>SILO v1.9</b><div class="rowdesc">هماهنگ‌کننده و عامل‌های تخصصی</div></div>'+tag('در مخزن','ok')+'</div><div class="rowitem"><div><b>پرتفوی آزمایشی</b><div class="rowdesc">ثبت معاملات مجازی و کنترل ریسک</div></div>'+tag('Paper only','ok')+'</div><div class="rowitem"><div><b>استقرار عمومی</b><div class="rowdesc">نیازمند حساب مجاز Cloudflare و تنظیمات امن</div></div>'+tag('مستقر نشده','warn')+'</div>')+
+ card('آخرین گزارش ابری','<div id="recentReports" class="empty">برای دریافت گزارش‌ها، API ابری باید مستقر باشد.</div>')+'</div>'}
+function row(title,desc,status,kind,ico){return '<div class="rowitem"><div class="rowleft"><div class="tile">'+ico+'</div><div><div class="rowtitle">'+title+'</div><div class="rowdesc">'+desc+'</div></div></div>'+tag(status,kind)+'</div>'}
+function preview(){return pageHead('پیش‌نمایش برنامه','پوستهٔ کاری Al ver؛ این بخش پیش‌نمایش داخلی است و هنوز به یک محیط اجرای زنده متصل نیست.')+
+ '<div class="cols"><div>'+card('پیش‌نمایش رابط','<div class="preview"><div class="fakebar"></div><div style="font-size:18px;font-weight:800;margin-bottom:5px">Al ver · Trading Intelligence</div><p style="color:#66758b;font-size:11px">SILO Research · Risk · Paper Portfolio</p><div class="fakehero"></div><div class="fakecards"><i></i><i></i><i></i></div></div>')+'</div><div>'+card('وضعیت پیش‌نمایش','<p>این پنل، نمونهٔ بصری است. داده‌های زنده و خروجی تحلیل تنها پس از اجرای واقعی Runner و اتصال API نمایش داده می‌شوند.</p>'+tag('Preview only','warn')+'<p class="tiny">محیط Preview مستقل از محیط Production نگهداری می‌شود.</p>')+card('قابلیت‌های محیط','<div class="stack">'+row('فایل‌ها','مرور کد مخزن','فعال','ok','▤')+row('گزارش‌ها','بارگذاری و مشاهده JSON','فعال','ok','▦')+row('انتشار','Worker و D1','نیازمند اتصال','warn','⇧')+'</div>')+'</div></div>'}
+function filePage(){return pageHead('فایل‌ها و کد','فهرست منتخب فایل‌ها و ماژول‌های واقعی مخزن؛ برای بازکردن هر مورد به GitHub بروید.')+
+ card('ساختار پروژه · main','<div class="filetree">'+files.map(f=>'<a class="filelink" href="'+ROOT+f[2]+'" target="_blank" rel="noreferrer"><span>▤ '+f[0]+'</span><small>'+f[1]+' ↗</small></a>').join('')+'</div>')+
+ '<p class="tiny" style="margin-top:12px">این فهرست، مسیرهای موجود و ثبت‌شده در مخزن را نشان می‌دهد؛ ویرایش مستقیم از این پنل هنوز فعال نیست.</p>'}
+function agentPage(){return pageHead('عامل‌های تخصصی SILO','عامل‌های موجود در معماری پژوهش؛ این فهرست به معنی فعال بودن پردازش زنده نیست.')+
+ '<div class="agentgrid">'+agents.map((a,i)=>'<div class="agent"><div class="agenttop"><b>'+a[0]+'</b>'+tag('کد در مخزن','info')+'</div><p>'+a[1]+'</p><p>خروجی و زمان آخرین اجرا پس از اتصال Kaggle/Colab ثبت خواهد شد.</p></div>').join('')+'</div>'+
+ '<div style="margin-top:13px">'+card('هماهنگ‌کننده SILO','هماهنگ‌سازی رأی عامل‌ها، کنترل کیفیت شواهد و عبور از فیلترهای قطعی ریسک. در صورت قطع مدل کمکی، منطق قطعی باید ادامه یابد؛ عامل هوش مصنوعی مجاز به تغییر حد ریسک نیست.')+'</div>'}
+function research(){return pageHead('تحلیل و استراتژی','مرکز پژوهش بازار و اجزای تحلیلی ثبت‌شده در مخزن.')+
+ '<div class="grid">'+card('پیش‌بینی سه کندلی','<div class="metric">v1.10</div><div class="tiny">پیش‌بینی چندتایم‌فریمی؛ مشورتی و بدون تضمین</div>'+tag('در مخزن','ok'))+
+ card('Kronos','<div class="metric">Optional</div><div class="tiny">مدل کمکی؛ خطا نباید موتور پایه را متوقف کند</div>'+tag('در مخزن','ok'))+
+ card('داده CVD','<div class="metric">تا ۱۰۰۰</div><div class="tiny">نمونه معاملات تجمیعی؛ نه CVD کل بازار</div>'+tag('در مخزن','ok'))+
+ card('On-chain','<div class="metric">Read-only</div><div class="tiny">داده شبکه بیت‌کوین؛ بدون نسبت‌دادن جریان صرافی</div>'+tag('در مخزن','ok'))+'</div>'+
+ '<div class="cols">'+card('ورودی‌های بازار','<div class="stack">'+row('OHLCV','کندل‌های تکمیل‌شدهٔ بازار','در Runner','info','▥')+row('CVD','فشار خرید/فروش تهاجمی','در Runner','info','↕')+row('Bitcoin on-chain','mempool و فعالیت بلاک','فقط زمینه','info','₿')+row('News','زمینه خبری','عامل تخصصی','info','✧')+'</div>')+
+ card('محدودیت‌های فعلی','Forex تا اتصال خوراک کارگزار و تقویم نشست غیرفعال است. TradingView webhook و پردازش ۲۴/۷ تا میزبانی دائمی مجاز غیرفعال می‌ماند. دادهٔ زندهٔ اجرا نشده نباید به‌عنوان خروجی واقعی نشان داده شود.')+'</div>'}
+function portfolio(){return pageHead('پرتفوی آزمایشی','نمایش فایل paper_portfolio.json تولیدشده توسط Runner؛ حساب مجازی است.')+
+ '<div class="card"><div class="actions"><label class="btn primary">بارگذاری پرتفوی JSON<input id="portfolioFile" type="file" accept=".json,application/json" style="display:none"></label><button class="btn" id="portfolioExport" disabled>خروجی JSON</button></div><p class="tiny">فایل در مرورگر فقط خوانده می‌شود و به صرافی یا حساب واقعی دسترسی ندارد.</p><pre id="portfolioOut">فایل پرتفوی بارگذاری نشده است.</pre></div>'}
+function runtimes(){return pageHead('محیط‌های اجرا','معماری سه‌بخشی تأییدشده برای کد و محاسبات Al ver.')+
+ '<div class="grid">'+card('GitHub','<div class="metric" style="font-size:18px">Source of truth</div>'+tag('فعال','ok')+'<p class="tiny">نسخه‌بندی، تغییرات، CI و فایل‌های پژوهش</p>')+
+ card('Kaggle','<div class="metric" style="font-size:18px">Primary</div>'+tag('اجرای دستی لازم است','warn')+'<p class="tiny">محاسبات اصلی و Notebook پژوهش</p>')+
+ card('Google Colab','<div class="metric" style="font-size:18px">Fallback</div>'+tag('آمادهٔ استفاده','info')+'<p class="tiny">محیط ثانویه با همان قرارداد ورودی/خروجی</p>')+
+ card('Railway','<div class="metric" style="font-size:18px">غیرفعال</div>'+tag('بدون هزینه','ok')+'<p class="tiny">هیچ سرویسی ساخته یا شارژ نمی‌شود</p>')+'</div>'+
+ '<div class="cols">'+card('Notebookهای موجود','<div class="stack">'+row('Kaggle SILO Worker','notebooks/kaggle_silo_worker.ipynb','در مخزن','ok','◈')+row('Colab SILO Research','notebooks/colab_silo_research.ipynb','در مخزن','ok','◈')+row('Kaggle Kronos Smoke Test','notebooks/kaggle_kronos_smoke_test.ipynb','در مخزن','ok','◈')+'</div>')+
+ card('مرز اجرا','Kaggle و Colab نشست‌های موقت‌اند، نه میزبان دائمی. تا وقتی خروجی واقعی Notebook بررسی نشده، اجرای موفق یا تحلیل زنده اعلام نمی‌شود.')+'</div>'}
+async function database(){return pageHead('پایگاه داده و گزارش‌ها','گزارش‌های research، forecast و portfolio؛ مشاهده فقط‌خواندنی.')+
+ '<div class="grid">'+card('Cloudflare D1','<div class="metric" style="font-size:18px" id="dbMetric">نامشخص</div><div class="tiny">شناسهٔ پایگاه داده هنوز پیکربندی نشده</div>')+
+ card('تعداد گزارش‌ها','<div class="metric" id="reportCount">—</div><div class="tiny">از API دریافت می‌شود</div>')+
+ card('انواع گزارش','<div class="metric" style="font-size:18px">۳ نوع</div><div class="tiny">Research · Forecast · Portfolio</div>')+
+ card('امنیت','<div class="metric" style="font-size:18px">Token</div><div class="tiny">توکن فقط سمت سرور؛ هرگز در مرورگر</div>')+'</div>'+
+ '<div class="card" style="margin-top:13px"><div class="actions"><button class="btn" onclick="loadReports()">↻ دریافت گزارش‌ها</button><button class="btn" id="exportReports">خروجی گزارش‌ها</button></div><div id="reportList" style="margin-top:12px" class="empty">در حال بررسی اتصال…</div></div>'+
+ '<div class="card" style="margin-top:13px"><h3>پیش‌نمایش گزارش JSON محلی</h3><input id="reportFile" type="file" accept=".json,application/json"><pre id="reportPreview" style="margin-top:10px">فایلی انتخاب نشده است.</pre></div>'}
+function deployments(){return pageHead('استقرارها','وضعیت واقعی استقرار؛ آماده بودن فایل‌های پیکربندی به معنی آنلاین بودن برنامه نیست.')+
+ '<div class="cols">'+card('Cloud Studio Worker','<div class="metric" style="font-size:18px">مستقر نشده</div>'+tag('نیازمند حساب Cloudflare','warn')+'<p class="tiny">API و فایل‌های عمومی در مخزن آمادهٔ استقرار هستند. D1 ID و Secret هنوز باید در حساب مجاز تنظیم شوند.</p>')+
+ card('Cloudflare D1','<div class="metric" style="font-size:18px">پیکربندی ناقص</div>'+tag('شناسهٔ پایگاه داده خالی است','warn')+'<p class="tiny">هیچ پایگاه داده‌ای به‌صورت خودکار ایجاد نشده است.</p>')+'</div>'+
+ '<div style="margin-top:13px">'+card('کنترل‌های انتشار','<div class="stack">'+row('هزینهٔ پولی','هیچ پلن پولی مجاز نیست','ممنوع','ok','⊘')+row('Railway','در معماری فعال نیست','غیرفعال','ok','⊘')+row('سفارش واقعی','هیچ endpoint سفارش وجود ندارد','غیرفعال','ok','⊘')+row('استقرار عمومی','تا احراز مجوز حساب متوقف است','منتظر مجوز','warn','⇧')+'</div>')+'</div>'}
+function logs(){return pageHead('گزارش اجرا و CI','کنترل کیفیت GitHub Actions و خروجی‌های مخزن.')+
+ '<div class="grid">'+card('آخرین CI ثبت‌شده','<div class="metric" style="font-size:18px">Success</div><div class="tiny">Cloud Studio checks · run 52853192547</div>'+tag('موفق در زمان ثبت','ok'))+
+ card('تست API','<div class="metric" style="font-size:18px">Passed</div><div class="tiny">Worker API tests</div>'+tag('CI','ok'))+
+ card('تست Runner','<div class="metric" style="font-size:18px">Passed</div><div class="tiny">Runner publisher tests</div>'+tag('CI','ok'))+
+ card('اجرای واقعی Notebook','<div class="metric" style="font-size:18px">تأیید نشده</div><div class="tiny">Kaggle و Colab هنوز خروجی runtime ندارند</div>'+tag('نیازمند اجرا','warn'))+'</div>'+
+ '<div class="card" style="margin-top:13px"><h3>دسترسی به گزارش‌های اصلی</h3><div class="stack">'+row('GitHub Actions','اجرای تست‌ها و تاریخچه','بازکردن','info','↗')+row('Commit فعلی','8d6cc1e766773da88f78e79f4176bdab41f428c6','main','ok','⌘')+'</div><a class="btn" href="https://github.com/farzinozgurturk-cmd/Al-ver-/actions" target="_blank" rel="noreferrer">مشاهدهٔ GitHub Actions ↗</a></div>'}
+function morePage(){return pageHead('همهٔ بخش‌ها','دسترسی سریع به تمام ابزارهای فضای کاری.')+'<div class="tiles">'+Object.keys(pages).filter(k=>k!=='more').map(k=>'<button class="tilecard" data-page="'+k+'"><b>'+pages[k][0]+'</b><span>'+pages[k][1]+'</span></button>').join('')+'</div>'}
+function settings(){return pageHead('تنظیمات پروژه','وضعیت و سیاست‌های پایه؛ تغییرات زیرساختی یا مالی بدون مجوز انجام نمی‌شود.')+
+ '<div class="cols">'+card('معماری و سرویس‌ها','<div class="stack">'+row('GitHub','مخزن اصلی','فعال','ok','⌘')+row('Kaggle','محاسبات اصلی','فعال در طراحی','info','◈')+row('Google Colab','پشتیبان','فعال در طراحی','info','◈')+row('Railway','استفاده نشود','قفل‌شده','ok','⊘')+row('Floot','جایگزین مستقل در حال ساخت','مهاجرت رابط','info','↗')+'</div>')+
+ card('امنیت و مجوزها','<div class="stack">'+row('کلید صرافی در مرورگر','ممنوع','قفل امنیتی','ok','⊘')+row('Toobit','اتصال فقط‌خواندنی در آینده','نیازمند Secrets','warn','◈')+row('KuCoin','غیرفعال','قفل‌شده','ok','⊘')+row('Forex','تا اتصال منبع کارگزار غیرفعال','قفل‌شده','ok','⊘')+row('معاملات واقعی و برداشت','وجود ندارد','غیرفعال','ok','⊘')+'</div>')+'</div>'+
+ '<div class="card" style="margin-top:13px"><h3>پیکربندی محیط ابری</h3><div class="field"><label>نام سرویس</label><input value="alver-cloud-studio" readonly></div><div class="field"><label>منبع کد</label><input value="farzinozgurturk-cmd/Al-ver-" readonly></div><div class="field"><label>محیط اجرا</label><input value="Kaggle primary · Google Colab fallback" readonly></div><p class="tiny">مقادیر محرمانه در این صفحه نمایش داده یا ذخیره نمی‌شوند. این پنل در نسخهٔ فعلی فقط وضعیت را نشان می‌دهد.</p></div>'}
+function render(){const p=pages[current];const fn={overview,preview,files:filePage,agents:agentPage,research,portfolio,runtimes,database,deployments,logs,settings,more:morePage}[current];$('view').innerHTML=fn();if(current==='database')loadReports();if(current==='portfolio')wirePortfolio();if(current==='database')wireDatabase(); }
+async function api(path){const r=await fetch('/api'+path,{cache:'no-store'});const d=await r.json().catch(()=>({error:'پاسخ نامعتبر'}));if(!r.ok)throw Error(d.error||r.status);return d}
+async function refreshAll(){try{health=await api('/health');const ok=health.status==='ok';const el=$('apiMetric');if(el)el.textContent=ok?'فعال':'محدود';const sub=$('apiSub');if(sub)sub.textContent=ok?'پاسخ API دریافت شد':'پایگاه داده در دسترس نیست';}catch(e){const el=$('apiMetric');if(el)el.textContent='آفلاین';const sub=$('apiSub');if(sub)sub.textContent='Worker هنوز مستقر نشده';}if(current==='overview')render()}
+async function loadReports(){const box=$('reportList');try{const d=await api('/reports?limit=30');reportRecords=d.reports||[];if($('reportCount'))$('reportCount').textContent=reportRecords.length;if($('dbMetric'))$('dbMetric').textContent='فعال';if(box)box.innerHTML=reportRecords.length?'<div class="tablewrap"><table><thead><tr><th>نوع</th><th>زمان ثبت</th><th>شناسه</th></tr></thead><tbody>'+reportRecords.map(x=>'<tr><td>'+x.kind+'</td><td>'+x.createdAt+'</td><td>'+x.id+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">گزارشی ثبت نشده است.</div>';const recent=$('recentReports');if(recent)recent.textContent=reportRecords.length?reportRecords.slice(0,3).map(x=>x.kind+' · '+x.createdAt).join('\n'):'هنوز گزارشی ثبت نشده است.';}catch(e){if($('dbMetric'))$('dbMetric').textContent='غیرفعال';if(box)box.innerHTML='<div class="empty">API ابری هنوز مستقر نشده یا پایگاه داده تنظیم نیست.</div>';if($('reportCount'))$('reportCount').textContent='—'}}
+function wireDatabase(){const f=$('reportFile');if(f)f.onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>262144)throw Error('حداکثر حجم ۲۵۶ کیلوبایت');selectedReport=JSON.parse(await file.text());$('reportPreview').textContent=JSON.stringify(selectedReport,null,2)}catch(err){$('reportPreview').textContent=err.message}};const ex=$('exportReports');if(ex)ex.onclick=()=>download('alver-reports.json',reportRecords)}
+function wirePortfolio(){const f=$('portfolioFile');if(!f)return;let obj=null;f.onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>2e6)throw Error('حجم فایل بیش از حد مجاز است');obj=JSON.parse(await file.text());if(!obj||typeof obj!=='object'||!Array.isArray(obj.positions)||!Array.isArray(obj.closedTrades))throw Error('ساختار فایل پرتفوی معتبر نیست');$('portfolioOut').textContent=JSON.stringify(obj,null,2);$('portfolioExport').disabled=false}catch(err){$('portfolioOut').textContent=err.message}};$('portfolioExport').onclick=()=>download('paper_portfolio.json',obj)}
+function download(name,obj){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b){e.preventDefault();go(b.dataset.page)}});
+go('overview');refreshAll();
+</script>
+</body></html>
