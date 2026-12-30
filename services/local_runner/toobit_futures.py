@@ -105,6 +105,9 @@ class ToobitClient:
         order_type = str(order.get("type", "LIMIT"))
         if order_type not in ("LIMIT", "STOP"):
             raise ValueError("type must be LIMIT or STOP")
+        price_type = str(order.get("priceType", "MARKET"))
+        if price_type not in ("INPUT", "MARKET"):
+            raise ValueError("priceType must be INPUT or MARKET")
         client_id = str(order.get("newClientOrderId", ""))
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,36}", client_id):
             raise ValueError("newClientOrderId must be 1-36 safe characters")
@@ -112,7 +115,7 @@ class ToobitClient:
         if quantity is None or not re.fullmatch(r"[0-9]+", str(quantity)) or int(quantity) <= 0:
             raise ValueError("quantity must be a positive whole contract count")
         clean = dict(order)
-        clean.update({"symbol": symbol, "side": side, "type": order_type,
+        clean.update({"symbol": symbol, "side": side, "type": order_type, "priceType": price_type,
                       "quantity": str(quantity), "newClientOrderId": client_id})
         if order_type == "LIMIT" and price_type == "INPUT":
             try:
