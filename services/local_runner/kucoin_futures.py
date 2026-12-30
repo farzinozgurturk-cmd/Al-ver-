@@ -78,6 +78,7 @@ class KuCoinFuturesClient:
 
     def _request(self, method: str, path: str, *, params: dict | None = None,
                  payload: dict | None = None) -> dict:
+        self._assert_enabled()
         query = urlencode(sorted((params or {}).items()))
         endpoint = path + (("?" + query) if query else "")
         body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False) if payload is not None else ""
@@ -94,6 +95,7 @@ class KuCoinFuturesClient:
 
     def contract_details(self, symbol: str) -> dict:
         """Fetch public contract metadata; no API key or trading permission is required."""
+        self._assert_enabled()
         symbol = str(symbol).upper()
         if not re.fullmatch(r"[A-Z0-9]{3,30}", symbol):
             raise ValueError("Invalid KuCoin futures contract symbol")
