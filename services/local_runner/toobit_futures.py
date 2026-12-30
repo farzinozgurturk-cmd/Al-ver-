@@ -102,7 +102,7 @@ class ToobitClient:
         side = str(order.get("side", ""))
         if side not in ("BUY_OPEN", "SELL_OPEN", "BUY_CLOSE", "SELL_CLOSE"):
             raise ValueError("invalid futures order side")
-        order_type = str(order.get("type", "MARKET"))
+        order_type = str(order.get("type", "LIMIT"))
         if order_type not in ("LIMIT", "STOP"):
             raise ValueError("type must be LIMIT or STOP")
         client_id = str(order.get("newClientOrderId", ""))
@@ -114,7 +114,7 @@ class ToobitClient:
         clean = dict(order)
         clean.update({"symbol": symbol, "side": side, "type": order_type,
                       "quantity": str(quantity), "newClientOrderId": client_id})
-        if order_type == "LIMIT":
+        if order_type == "LIMIT" and price_type == "INPUT":
             try:
                 price = float(order.get("price", 0))
             except (TypeError, ValueError):
