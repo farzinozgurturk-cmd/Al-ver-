@@ -6,7 +6,7 @@ on:
       - "src/trading/paper-portfolio.ts"
       - "scripts/paper-trading.test.ts"
       - "scripts/silo_local_runner.ts"
-      - "scripts/silo_local_runner.test.mjs"
+      - "scripts/silo_local_runner.test.mjs"\n      - "dashboard/index.html"\n      - "scripts/dashboard.test.mjs"
       - ".github/workflows/paper-portfolio.yml"
   push:
     branches:
