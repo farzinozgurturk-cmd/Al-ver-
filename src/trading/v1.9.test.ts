@@ -36,7 +36,7 @@ test("backtest uses stop-first conservative handling when stop and target touch 
 test("specialist agents execute and risk veto prevents a directional core decision",()=>{
  const agents=runSpecialistAgents({symbol:"XAUUSD",marketClass:"forex",now:999999999,
   candles:{m5:candles,h1:candles,h4:candles},analysis,news:[]});
- assert.equal(agents.length,10); assert.ok(agents.some(a=>a.agent==="gold"));
+ assert.equal(agents.length,11); assert.ok(agents.some(a=>a.agent==="gold"));
  const gated=applySpecialistSafetyGate({decision:"LONG" as const,warnings:[]},
   agents.map(a=>a.agent==="risk"?{...a,veto:true}:a));
  assert.equal(gated.decision,"NO_TRADE");
@@ -81,7 +81,7 @@ test("v1.9 SILO coordinator runs the specialist suite with the core consensus",(
    recommendedFeesSatVb:{fastest:18,halfHour:12,hour:8,economy:3},tipHeight:800000,
    recentBlocks:[{height:799999,timestamp:999999000,transactionCount:2500,sizeBytes:1000000,medianFeeSatVb:10}],
    limitations:["No exchange-flow attribution"]}});
- assert.equal(result.specialistAgents.length,10);
+ assert.equal(result.specialistAgents.length,11);
  const onchain=result.specialistAgents.find(a=>a.agent==="onchain");
  assert.equal(onchain.status,"active"); assert.equal(onchain.direction,"FLAT");
  assert.ok(result.specialistAgents.some(a=>a.agent==="fvg"));
@@ -96,4 +96,37 @@ test("paper broker resets average entry to the fill price after a position rever
  broker.submit({id:"reverse",symbol:"BTCUSDT",side:"SELL",quantity:3,createdAt:2},110);
  const p=broker.getPosition("BTCUSDT")!;
  assert.equal(p.quantity,-1); assert.equal(p.averageEntry,110);
+});
+
+import { computeAdaptiveFusion, recordSpecialistOutcome } from "./fusion-engine";
+import { evaluateEvidence } from "./evidence-evaluator";
+
+test("Order Flow specialist requires aligned CVD and order-book imbalance",()=>{
+ const agents=runSpecialistAgents({symbol:"BTCUSDT",marketClass:"crypto",now:999999999,
+  candles:{m5:candles,h1:candles,h4:candles},analysis,
+  orderflow:{provider:"Binance",observedAt:new Date(999999999).toISOString(),status:"available",
+   cvd:{windowTrades:1000,takerBuyQuote:600,takerSellQuote:400,deltaQuote:200,deltaPercent:20},
+   orderBook:{bidNotional:1200,askNotional:800,imbalancePercent:20,levels:100}}});
+ const flow=agents.find(a=>a.agent==="orderflow");
+ assert.equal(flow?.direction,"LONG");
+});
+test("adaptive fusion only calibrates after 30 resolved outcomes",()=>{
+ const agents=runSpecialistAgents({symbol:"BTCUSDT",marketClass:"crypto",now:999999999,
+  candles:{m5:candles,h1:candles,h4:candles},analysis});
+ const base=computeAdaptiveFusion(agents);
+ const calibrated=computeAdaptiveFusion(agents,[{agent:"trend",samples:30,correct:27}]);
+ assert.ok(calibrated.calibratedAgents.includes("trend"));
+ assert.ok(calibrated.weights.trend>base.weights.trend);
+ const next=recordSpecialistOutcome([{agent:"trend",samples:30,correct:27}],agents,"LONG");
+ assert.equal(next.find(x=>x.agent==="trend")?.samples,31);
+});
+test("JEV evidence evaluator records freshness and agreement",()=>{
+ const agents=runSpecialistAgents({symbol:"BTCUSDT",marketClass:"crypto",now:999999999,
+  candles:{m5:candles,h1:candles,h4:candles},analysis});
+ const assessment=evaluateEvidence({now:999999999,symbol:"BTCUSDT",agentReports:agents,
+  orderflow:{provider:"Binance",observedAt:new Date(999999999).toISOString(),status:"available",
+   cvd:{windowTrades:1000,takerBuyQuote:600,takerSellQuote:400,deltaQuote:200,deltaPercent:20},
+   orderBook:{bidNotional:1200,askNotional:800,imbalancePercent:20,levels:100}}});
+ assert.equal(assessment.engine,"JEV-evidence-judge");
+ assert.ok(assessment.score>=30);
 });

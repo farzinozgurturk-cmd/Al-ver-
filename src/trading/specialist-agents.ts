@@ -5,7 +5,7 @@
  */
 import type { Analysis, Candle, Direction, TimeframeSet } from "./engine";
 
-export type SpecialistAgentId = "trend" | "momentum" | "volume" | "volatility" | "fvg" | "gold" | "news" | "risk" | "onchain" | "cvd";
+export type SpecialistAgentId = "trend" | "momentum" | "volume" | "volatility" | "fvg" | "gold" | "news" | "risk" | "onchain" | "orderflow" | "cvd";
 export interface AgentReport {
   agent: SpecialistAgentId;
   status: "active" | "not_applicable" | "insufficient_data";
@@ -37,6 +37,16 @@ export interface OnChainEvidence {
   warnings?: string[];
 }
 
+export interface OrderFlowEvidence {
+  provider: string; observedAt: string; status: "available" | "partial" | "unavailable";
+  cvd?: { windowTrades: number; takerBuyQuote: number; takerSellQuote: number; deltaQuote: number; deltaPercent: number } | null;
+  orderBook?: { bidNotional: number; askNotional: number; imbalancePercent: number; levels: number } | null;
+  funding?: { rate: number; fundingTime: number } | null;
+  openInterest?: { contracts: number; time: number } | null;
+  liquidations?: { buySideNotional: number; sellSideNotional: number; records: number } | null;
+  limitations?: string[]; warnings?: string[];
+}
+
 export interface CvdEvidence {
   provider: string;
   symbol: string;
@@ -51,6 +61,7 @@ export interface CvdEvidence {
   observedAt: string;
   limitations?: string[];
 }
+
 export interface SpecialistAgentInput {
   symbol: string;
   marketClass: "forex" | "crypto";
@@ -59,6 +70,7 @@ export interface SpecialistAgentInput {
   analysis: Analysis;
   news?: NewsEvidence[];
   onchain?: OnChainEvidence;
+  orderflow?: OrderFlowEvidence;
   cvd?: CvdEvidence;
 }
 
@@ -142,6 +154,23 @@ function riskAgent(i: SpecialistAgentInput): AgentReport {
     : report("risk", i.now, "FLAT", 0, [], ["برنامه ریسک نامعتبر است"], "active", true);
 }
 
+function orderflowAgent(i: SpecialistAgentInput): AgentReport {
+  const d=i.orderflow;
+  if (!d || d.status==="unavailable" || !d.cvd || !d.orderBook)
+    return report("orderflow",i.now,"FLAT",0,[],d?.warnings ?? ["CVD و عمق سفارشات هم‌زمان در دسترس نیستند"],"insufficient_data");
+  const cvd=d.cvd.deltaPercent, book=d.orderBook.imbalancePercent;
+  const aligned=(cvd>=8 && book>=12) || (cvd<=-8 && book<=-12);
+  const direction:Direction=aligned?(cvd>0?"LONG":"SHORT"):"FLAT";
+  const reasons=[`CVD در ${d.cvd.windowTrades} معامله تجمیعی: ${cvd.toFixed(2)}٪`,
+    `عدم‌تعادل دفتر سفارش: ${book.toFixed(2)}٪`];
+  if(d.funding) reasons.push(`Funding: ${d.funding.rate}`);
+  if(d.openInterest) reasons.push(`Open Interest: ${d.openInterest.contracts}`);
+  if(d.liquidations) reasons.push(`نمونه لیکوییدیشن: ${d.liquidations.records} رکورد`);
+  return report("orderflow",i.now,direction,aligned?75:30,reasons,
+    [...(aligned?[]:["CVD و عدم‌تعادل دفتر سفارش هم‌جهت و قوی نیستند؛ عامل بدون رأی ماند"]),...(d.limitations??[]),...(d.warnings??[])],
+    d.status==="available"?"active":"insufficient_data");
+}
+
 function onchainAgent(i: SpecialistAgentInput): AgentReport {
   const d = i.onchain;
   if (!d || d.status !== "available" || !d.mempool || !d.recommendedFeesSatVb)
@@ -177,7 +206,7 @@ export function runSpecialistAgents(input: SpecialistAgentInput): AgentReport[] 
   if (!input.symbol.trim() || !Number.isFinite(input.now) || input.now <= 0) throw new Error("Valid symbol and timestamp are required");
   if (!input.candles.m5.length) throw new Error("Specialist agents require market candles");
   return [trendAgent(input), momentumAgent(input), volumeAgent(input), volatilityAgent(input),
-    fvgAgent(input), goldAgent(input), newsAgent(input), riskAgent(input), onchainAgent(input), cvdAgent(input)];
+    fvgAgent(input), goldAgent(input), newsAgent(input), riskAgent(input), onchainAgent(input), orderflowAgent(input), cvdAgent(input)];
 }
 
 /** Apply specialist risk vetoes without allowing research agents to force a trade. */
