@@ -57,3 +57,13 @@ const thirdNotional = runPaperTradingCycle(secondNotional.portfolio, { symbol: "
   candle: candle(1_700_000_600_000,100,101,99,100), decision: "LONG", plan, now: 1_700_000_600_001 }, notionalCfg);
 assert.equal(thirdNotional.events[0].type, "BLOCKED", "no remaining portfolio notional should block another entry");
 assert.equal(thirdNotional.portfolio.positions.length, 2);
+
+let atomicStop = createPaperPortfolio(10_000, 1_700_000_000_000);
+const atomicA = runPaperTradingCycle(atomicStop, { symbol: "BTCUSDT",
+  candle: candle(1_700_000_000_000,100,101,99,100), decision: "LONG", plan, now: 1_700_000_000_001 }, cfg);
+const atomicB = runPaperTradingCycle(atomicA.portfolio, { symbol: "ETHUSDT",
+  candle: candle(1_700_000_300_000,100,101,99,100), decision: "LONG", plan, now: 1_700_000_300_001 }, cfg);
+assert.throws(() => triggerPaperEmergencyStop(atomicB.portfolio, { BTCUSDT: 99 },
+  1_700_000_300_002, cfg), /valid emergency-stop mark/);
+assert.equal(atomicB.portfolio.positions.length, 2, "failed emergency stop must not partially close positions");
+assert.equal(atomicB.portfolio.emergencyStop, false);
