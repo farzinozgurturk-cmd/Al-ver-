@@ -44,3 +44,16 @@ let opened = runPaperTradingCycle(stopFirst, { symbol: "BTCUSDT",
 let closed = runPaperTradingCycle(opened.portfolio, { symbol: "BTCUSDT",
   candle: candle(1_700_000_300_000,100,106,94,100), decision: "NO_TRADE", now: 1_700_000_300_001 }, cfg);
 assert.equal(closed.portfolio.closedTrades[0].exitReason, "STOP_LOSS");
+
+const notionalCfg = { ...cfg, maxNotionalPercent: 15 };
+let notionalPortfolio = createPaperPortfolio(10_000, 1_700_000_000_000);
+const firstNotional = runPaperTradingCycle(notionalPortfolio, { symbol: "BTCUSDT",
+  candle: candle(1_700_000_000_000,100,101,99,100), decision: "LONG", plan, now: 1_700_000_000_001 }, notionalCfg);
+const secondNotional = runPaperTradingCycle(firstNotional.portfolio, { symbol: "ETHUSDT",
+  candle: candle(1_700_000_300_000,100,101,99,100), decision: "LONG", plan, now: 1_700_000_300_001 }, notionalCfg);
+const usedNotional = secondNotional.portfolio.positions.reduce((sum, p) => sum + p.entryPrice * p.quantity, 0);
+assert.ok(usedNotional <= 1_500 + 1e-8, "aggregate notional must stay under portfolio cap");
+const thirdNotional = runPaperTradingCycle(secondNotional.portfolio, { symbol: "SOLUSDT",
+  candle: candle(1_700_000_600_000,100,101,99,100), decision: "LONG", plan, now: 1_700_000_600_001 }, notionalCfg);
+assert.equal(thirdNotional.events[0].type, "BLOCKED", "no remaining portfolio notional should block another entry");
+assert.equal(thirdNotional.portfolio.positions.length, 2);
