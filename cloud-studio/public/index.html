@@ -57,7 +57,7 @@ input,textarea{background:#0f1724;color:var(--text);border:1px solid #34435a;bor
 </main>
 </div>
 <nav class="mobilebar" id="mobileNav">
- <button class="active" data-page="overview"><i>⌂</i>خانه</button><button data-page="files"><i>▤</i>فایل‌ها</button><button data-page="agents"><i>✧</i>عامل‌ها</button><button data-page="runtimes"><i>◈</i>اجرا</button><button data-page="settings"><i>⋯</i>بیشتر</button>
+ <button class="active" data-page="overview"><i>⌂</i>خانه</button><button data-page="files"><i>▤</i>فایل‌ها</button><button data-page="agents"><i>✧</i>عامل‌ها</button><button data-page="runtimes"><i>◈</i>اجرا</button><button data-page="more"><i>⋯</i>بیشتر</button>
 </nav>
 <script>
 const ROOT='https://github.com/farzinozgurturk-cmd/Al-ver-/blob/main/';
@@ -72,7 +72,8 @@ const pages={
  database:['پایگاه داده و گزارش‌ها','گزارش‌های ابری و وضعیت ذخیره‌سازی'],
  deployments:['استقرارها','وضعیت انتشار Cloud Studio و پیکربندی زیرساخت'],
  logs:['گزارش اجرا و CI','تاریخچهٔ کنترل کیفیت GitHub Actions'],
- settings:['تنظیمات پروژه','پیکربندی سرویس‌ها و مرزهای امنیتی']
+ settings:['تنظیمات پروژه','پیکربندی سرویس‌ها و مرزهای امنیتی'],
+ more:['بخش‌های فضای کاری','دسترسی به همهٔ بخش‌های Al ver Studio']
 };
 const files=[
  ['موتور SILO','src/trading/silo-v19','src/trading/silo-v19'],
@@ -168,11 +169,11 @@ function logs(){return pageHead('گزارش اجرا و CI','کنترل کیفی
  card('تست Runner','<div class="metric" style="font-size:18px">Passed</div><div class="tiny">Runner publisher tests</div>'+tag('CI','ok'))+
  card('اجرای واقعی Notebook','<div class="metric" style="font-size:18px">تأیید نشده</div><div class="tiny">Kaggle و Colab هنوز خروجی runtime ندارند</div>'+tag('نیازمند اجرا','warn'))+'</div>'+
  '<div class="card" style="margin-top:13px"><h3>دسترسی به گزارش‌های اصلی</h3><div class="stack">'+row('GitHub Actions','اجرای تست‌ها و تاریخچه','بازکردن','info','↗')+row('Commit فعلی','8d6cc1e766773da88f78e79f4176bdab41f428c6','main','ok','⌘')+'</div><a class="btn" href="https://github.com/farzinozgurturk-cmd/Al-ver-/actions" target="_blank" rel="noreferrer">مشاهدهٔ GitHub Actions ↗</a></div>'}
-function settings(){return pageHead('تنظیمات پروژه','وضعیت و سیاست‌های پایه؛ تغییرات زیرساختی یا مالی بدون مجوز انجام نمی‌شود.')+
+function morePage(){return pageHead('همهٔ بخش‌ها','دسترسی سریع به تمام ابزارهای فضای کاری.')+'<div class="tiles">'+Object.keys(pages).filter(k=>k!=='more').map(k=>'<button class="tilecard" data-page="'+k+'"><b>'+pages[k][0]+'</b><span>'+pages[k][1]+'</span></button>').join('')+'</div>'}\nfunction settings(){return pageHead('تنظیمات پروژه','وضعیت و سیاست‌های پایه؛ تغییرات زیرساختی یا مالی بدون مجوز انجام نمی‌شود.')+
  '<div class="cols">'+card('معماری و سرویس‌ها','<div class="stack">'+row('GitHub','مخزن اصلی','فعال','ok','⌘')+row('Kaggle','محاسبات اصلی','فعال در طراحی','info','◈')+row('Google Colab','پشتیبان','فعال در طراحی','info','◈')+row('Railway','استفاده نشود','قفل‌شده','ok','⊘')+row('Floot','جایگزین مستقل در حال ساخت','مهاجرت رابط','info','↗')+'</div>')+
  card('امنیت و مجوزها','<div class="stack">'+row('کلید صرافی در مرورگر','ممنوع','قفل امنیتی','ok','⊘')+row('Toobit','اتصال فقط‌خواندنی در آینده','نیازمند Secrets','warn','◈')+row('KuCoin','غیرفعال','قفل‌شده','ok','⊘')+row('Forex','تا اتصال منبع کارگزار غیرفعال','قفل‌شده','ok','⊘')+row('معاملات واقعی و برداشت','وجود ندارد','غیرفعال','ok','⊘')+'</div>')+'</div>'+
  '<div class="card" style="margin-top:13px"><h3>پیکربندی محیط ابری</h3><div class="field"><label>نام سرویس</label><input value="alver-cloud-studio" readonly></div><div class="field"><label>منبع کد</label><input value="farzinozgurturk-cmd/Al-ver-" readonly></div><div class="field"><label>محیط اجرا</label><input value="Kaggle primary · Google Colab fallback" readonly></div><p class="tiny">مقادیر محرمانه در این صفحه نمایش داده یا ذخیره نمی‌شوند. این پنل در نسخهٔ فعلی فقط وضعیت را نشان می‌دهد.</p></div>'}
-function render(){const p=pages[current];const fn={overview,preview,files:filePage,agents:agentPage,research,portfolio,runtimes,database,deployments,logs,settings}[current];$('view').innerHTML=fn();if(current==='database')loadReports();if(current==='portfolio')wirePortfolio();if(current==='database')wireDatabase(); }
+function render(){const p=pages[current];const fn={overview,preview,files:filePage,agents:agentPage,research,portfolio,runtimes,database,deployments,logs,settings,more:morePage}[current];$('view').innerHTML=fn();if(current==='database')loadReports();if(current==='portfolio')wirePortfolio();if(current==='database')wireDatabase(); }
 async function api(path){const r=await fetch('/api'+path,{cache:'no-store'});const d=await r.json().catch(()=>({error:'پاسخ نامعتبر'}));if(!r.ok)throw Error(d.error||r.status);return d}
 async function refreshAll(){try{health=await api('/health');const ok=health.status==='ok';const el=$('apiMetric');if(el)el.textContent=ok?'فعال':'محدود';const sub=$('apiSub');if(sub)sub.textContent=ok?'پاسخ API دریافت شد':'پایگاه داده در دسترس نیست';}catch(e){const el=$('apiMetric');if(el)el.textContent='آفلاین';const sub=$('apiSub');if(sub)sub.textContent='Worker هنوز مستقر نشده';}if(current==='overview')render()}
 async function loadReports(){const box=$('reportList');try{const d=await api('/reports?limit=30');reportRecords=d.reports||[];if($('reportCount'))$('reportCount').textContent=reportRecords.length;if($('dbMetric'))$('dbMetric').textContent='فعال';if(box)box.innerHTML=reportRecords.length?'<div class="tablewrap"><table><thead><tr><th>نوع</th><th>زمان ثبت</th><th>شناسه</th></tr></thead><tbody>'+reportRecords.map(x=>'<tr><td>'+x.kind+'</td><td>'+x.createdAt+'</td><td>'+x.id+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">گزارشی ثبت نشده است.</div>';const recent=$('recentReports');if(recent)recent.textContent=reportRecords.length?reportRecords.slice(0,3).map(x=>x.kind+' · '+x.createdAt).join('\n'):'هنوز گزارشی ثبت نشده است.';}catch(e){if($('dbMetric'))$('dbMetric').textContent='غیرفعال';if(box)box.innerHTML='<div class="empty">API ابری هنوز مستقر نشده یا پایگاه داده تنظیم نیست.</div>';if($('reportCount'))$('reportCount').textContent='—'}}
