@@ -49,3 +49,21 @@ test("origin allowlist blocks foreign browser origins", async () => {
   const res = await worker.fetch(request("/api/health", "GET", undefined, { origin: "https://evil.example" }), env);
   assert.equal(res.status, 403);
 });
+
+test("browser requests fail closed when no exact origin is configured", async () => {
+  const env = envWithDb();
+  const res = await worker.fetch(request("/api/health", "GET", undefined, { origin: "https://studio.example" }), env);
+  assert.equal(res.status, 403);
+});
+
+test("ingestion enforces the byte limit even without content-length", async () => {
+  const env = envWithDb();
+  const raw = JSON.stringify({ kind: "research", payload: { text: "x".repeat(263000) } });
+  const req = new Request("https://alver.test/api/reports", {
+    method: "POST",
+    headers: { authorization: "Bearer test-secret", "content-type": "application/json" },
+    body: raw
+  });
+  const res = await worker.fetch(req, env);
+  assert.equal(res.status, 413);
+});
