@@ -1,20 +1,21 @@
-"""Al ver HyperCore: bounded local compute and memory tiering.
+"""Al ver HyperCore: bounded local compute, memory and streaming storage.
 
-This module does not create physical CPU, RAM, or disk. It safely schedules
-local work and stores byte payloads in RAM or compressed local spill files.
+Software can coordinate existing hardware; it cannot manufacture physical
+CPU cores, RAM chips, or storage capacity.
 """
 from __future__ import annotations
 
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from threading import RLock
 from collections import OrderedDict
+import hashlib
 import os
 import shutil
 import tempfile
 import zlib
-from typing import Callable, Any
+from typing import Callable, Any, Iterator
 
 
 @dataclass(frozen=True)
@@ -25,13 +26,11 @@ class ResourceSnapshot:
 
 
 def inspect_resources(path: str | Path | None = None) -> ResourceSnapshot:
-    """Return conservative local resource estimates using the Python stdlib."""
+    """Return local resource estimates using only the Python standard library."""
     cpus = max(1, os.cpu_count() or 1)
     available = None
     try:
-        page_size = os.sysconf("SC_PAGE_SIZE")
-        pages = os.sysconf("SC_AVPHYS_PAGES")
-        available = int(page_size * pages)
+        available = int(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_AVPHYS_PAGES"))
     except (AttributeError, OSError, ValueError):
         pass
     target = Path(path) if path else Path(tempfile.gettempdir())
@@ -40,10 +39,11 @@ def inspect_resources(path: str | Path | None = None) -> ResourceSnapshot:
 
 
 class HyperCore:
-    """Local task scheduler plus RAM/compressed-disk byte store.
+    """Local scheduler with bounded RAM, compressed spill and chunked file tiers.
 
-    max_workers is capped by detected logical CPUs. Spill storage is bounded
-    by max_spill_bytes and never writes outside the configured directory.
+    Thread tasks suit I/O-bound work. submit_cpu uses separate processes for
+    CPU-bound work and is opt-in. File streaming avoids loading whole datasets
+    into RAM. Every configured budget is a ceiling, not extra physical capacity.
     """
 
     def __init__(
@@ -65,32 +65,50 @@ class HyperCore:
         self.max_workers = min(workers, detected)
         self.ram_budget_bytes = ram_budget_bytes
         self.max_spill_bytes = max_spill_bytes
-        self._pool = ThreadPoolExecutor(max_workers=self.max_workers, thread_name_prefix="alver")
+        self._pool = ThreadPoolExecutor(max_workers=self.max_workers, thread_name_prefix="alver-io")
+        self._cpu_pool: ProcessPoolExecutor | None = None
         self._lock = RLock()
         self._ram: OrderedDict[str, bytes] = OrderedDict()
         self._spill: dict[str, tuple[Path, int]] = {}
+        self._files: dict[str, tuple[Path, int, int]] = {}
         self._ram_used = 0
         self._spill_used = 0
         self._closed = False
 
-    def resources(self) -> dict[str, Any]:
-        snapshot = asdict(inspect_resources(self.storage_dir))
-        snapshot.update({
-            "worker_limit": self.max_workers,
-            "ram_budget_bytes": self.ram_budget_bytes,
-            "ram_used_bytes": self._ram_used,
-            "spill_budget_bytes": self.max_spill_bytes,
-            "spill_used_bytes": self._spill_used,
-            "spill_directory": str(self.storage_dir),
-        })
-        return snapshot
-
-    def submit(self, fn: Callable[..., Any], /, *args: Any, **kwargs: Any) -> Future:
+    def _ensure_open(self) -> None:
         if self._closed:
             raise RuntimeError("HyperCore is closed")
-        return self._pool.submit(fn, *args, **kwargs)
+
+    def resources(self) -> dict[str, Any]:
+        with self._lock:
+            snapshot = asdict(inspect_resources(self.storage_dir))
+            snapshot.update({
+                "worker_limit": self.max_workers,
+                "ram_budget_bytes": self.ram_budget_bytes,
+                "ram_used_bytes": self._ram_used,
+                "spill_budget_bytes": self.max_spill_bytes,
+                "spill_used_bytes": self._spill_used,
+                "spill_directory": str(self.storage_dir),
+                "cpu_process_pool_started": self._cpu_pool is not None,
+                "streamed_files": len(self._files),
+            })
+            return snapshot
+
+    def submit(self, fn: Callable[..., Any], /, *args: Any, **kwargs: Any) -> Future:
+        with self._lock:
+            self._ensure_open()
+            return self._pool.submit(fn, *args, **kwargs)
+
+    def submit_cpu(self, fn: Callable[..., Any], /, *args: Any, **kwargs: Any) -> Future:
+        """Run a picklable CPU-bound callable in a bounded local process pool."""
+        with self._lock:
+            self._ensure_open()
+            if self._cpu_pool is None:
+                self._cpu_pool = ProcessPoolExecutor(max_workers=self.max_workers)
+            return self._cpu_pool.submit(fn, *args, **kwargs)
 
     def put(self, key: str, data: bytes) -> str:
+        self._ensure_open()
         if not key or not isinstance(data, bytes):
             raise TypeError("key must be non-empty and data must be bytes")
         packed = zlib.compress(data, level=3)
@@ -100,10 +118,8 @@ class HyperCore:
                 self._ram[key] = packed
                 self._ram_used += len(data)
                 return "ram"
-            if len(packed) > self.max_spill_bytes - self._spill_used:
-                raise MemoryError("HyperCore RAM and configured spill budgets are full")
-            safe_name = f"{zlib.crc32(key.encode('utf-8')):08x}.blob"
-            target = self.storage_dir / safe_name
+            self._check_spill_budget(len(packed))
+            target = self.storage_dir / (hashlib.sha256(key.encode("utf-8")).hexdigest() + ".blob")
             temp = target.with_suffix(".tmp")
             temp.write_bytes(packed)
             temp.replace(target)
@@ -113,6 +129,7 @@ class HyperCore:
 
     def get(self, key: str) -> bytes:
         with self._lock:
+            self._ensure_open()
             if key in self._ram:
                 packed = self._ram.pop(key)
                 self._ram[key] = packed
@@ -122,35 +139,101 @@ class HyperCore:
                 raise KeyError(key)
             return zlib.decompress(entry[0].read_bytes())
 
+    def store_file(self, key: str, source: str | Path, *, chunk_size: int = 4 * 1024 * 1024) -> int:
+        """Compress and store a large file chunk-by-chunk without reading it all into RAM."""
+        self._ensure_open()
+        if not key or chunk_size < 1:
+            raise ValueError("key must be non-empty and chunk_size must be positive")
+        source_path = Path(source)
+        if not source_path.is_file():
+            raise FileNotFoundError(source_path)
+        folder = self.storage_dir / (hashlib.sha256(key.encode("utf-8")).hexdigest() + ".chunks")
+        temp_folder = folder.with_name(folder.name + ".tmp")
+        with self._lock:
+            self._remove_unlocked(key)
+            temp_folder.mkdir(parents=True, exist_ok=False)
+            packed_total = 0
+            original_total = 0
+            try:
+                with source_path.open("rb") as stream:
+                    index = 0
+                    while True:
+                        chunk = stream.read(chunk_size)
+                        if not chunk:
+                            break
+                        packed = zlib.compress(chunk, level=3)
+                        packed_total += len(packed)
+                        original_total += len(chunk)
+                        if packed_total > self.max_spill_bytes - self._spill_used:
+                            raise MemoryError("HyperCore spill budget is full")
+                        (temp_folder / f"{index:08d}.z").write_bytes(packed)
+                        index += 1
+                temp_folder.replace(folder)
+            except Exception:
+                shutil.rmtree(temp_folder, ignore_errors=True)
+                raise
+            self._files[key] = (folder, packed_total, original_total)
+            self._spill_used += packed_total
+            return original_total
+
+    def iter_file(self, key: str) -> Iterator[bytes]:
+        """Yield decompressed chunks in order; caller controls memory consumption."""
+        with self._lock:
+            self._ensure_open()
+            entry = self._files.get(key)
+            if entry is None:
+                raise KeyError(key)
+            folder = entry[0]
+            paths = sorted(folder.glob("*.z"))
+        for path in paths:
+            yield zlib.decompress(path.read_bytes())
+
     def delete(self, key: str) -> bool:
         with self._lock:
             return self._remove_unlocked(key)
 
+    def _check_spill_budget(self, amount: int) -> None:
+        if amount > self.max_spill_bytes - self._spill_used:
+            raise MemoryError("HyperCore RAM and configured spill budgets are full")
+
     def _remove_unlocked(self, key: str) -> bool:
+        removed = False
         packed = self._ram.pop(key, None)
         if packed is not None:
             self._ram_used -= len(zlib.decompress(packed))
-            return True
+            removed = True
         entry = self._spill.pop(key, None)
         if entry is not None:
             self._spill_used -= entry[1]
             entry[0].unlink(missing_ok=True)
-            return True
-        return False
+            removed = True
+        file_entry = self._files.pop(key, None)
+        if file_entry is not None:
+            self._spill_used -= file_entry[1]
+            shutil.rmtree(file_entry[0], ignore_errors=True)
+            removed = True
+        return removed
 
     def close(self, *, delete_spill_files: bool = True) -> None:
-        if self._closed:
-            return
+        with self._lock:
+            if self._closed:
+                return
+            self._closed = True
         self._pool.shutdown(wait=True, cancel_futures=False)
+        if self._cpu_pool is not None:
+            self._cpu_pool.shutdown(wait=True, cancel_futures=False)
         if delete_spill_files:
             with self._lock:
                 for path, _ in self._spill.values():
                     path.unlink(missing_ok=True)
+                for path, _, _ in self._files.values():
+                    shutil.rmtree(path, ignore_errors=True)
                 self._spill.clear()
+                self._files.clear()
                 self._spill_used = 0
-        self._closed = True
 
     def __enter__(self) -> "HyperCore":
+        self._ensure_open()
         return self
 
     def __exit__(self, *_: object) -> None:
