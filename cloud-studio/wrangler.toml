@@ -1,0 +1,20 @@
+name = "alver-cloud-studio"
+main = "worker/index.mjs"
+compatibility_date = "2026-12-31"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# Create a free D1 database in the Cloudflare account, then replace the ID below.
+[[d1_databases]]
+binding = "DB"
+database_name = "alver-cloud"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[vars]
+# Set ALLOWED_ORIGIN to the deployed app origin before production use.
+ALLOWED_ORIGIN = ""
+# Set ALVER_INGEST_TOKEN as a Worker secret; never commit it here.
