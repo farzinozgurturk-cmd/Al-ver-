@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createPaperPortfolio, DEFAULT_PAPER_CONFIG, runPaperTradingCycle,
-  snapshotPaperPortfolio, triggerPaperEmergencyStop, resumePaperTrading } from "../src/trading/paper-portfolio.ts";
+  snapshotPaperPortfolio, triggerPaperEmergencyStop, resumePaperTrading, summarizePaperAttribution } from "../src/trading/paper-portfolio.ts";
 
 const cfg = { ...DEFAULT_PAPER_CONFIG, startingEquity: 10_000 };
 const plan = { direction: "LONG" as const, entry: 100, stopLoss: 95, targets: [105, 110],
@@ -17,6 +17,7 @@ r = runPaperTradingCycle(r.portfolio, { symbol: "BTCUSDT", candle: candle(1_700_
 assert.equal(r.events[0].type, "CLOSED");
 assert.equal(r.portfolio.closedTrades[0].exitReason, "TAKE_PROFIT");
 assert.ok(r.portfolio.closedTrades[0].netPnl > 0);
+assert.equal(summarizePaperAttribution(r.portfolio)[0].agentId, "silo-v1.9");
 assert.equal(r.portfolio.positions.length, 0);
 const before = r.portfolio.lastProcessedCandleAtBySymbol.BTCUSDT;
 r = runPaperTradingCycle(r.portfolio, { symbol: "BTCUSDT", candle: candle(before,100,101,99,100),
@@ -35,3 +36,11 @@ resumePaperTrading(locked, before+600_002);
 assert.equal(locked.emergencyStop, false);
 assert.ok(Number.isFinite(snapshotPaperPortfolio(locked).equity));
 console.log("Al ver paper portfolio tests passed.");
+
+
+let stopFirst = createPaperPortfolio(10_000, 1_700_000_000_000);
+let opened = runPaperTradingCycle(stopFirst, { symbol: "BTCUSDT",
+  candle: candle(1_700_000_000_000,100,101,99,100), decision: "LONG", plan, now: 1_700_000_000_001 }, cfg);
+let closed = runPaperTradingCycle(opened.portfolio, { symbol: "BTCUSDT",
+  candle: candle(1_700_000_300_000,100,106,94,100), decision: "NO_TRADE", now: 1_700_000_300_001 }, cfg);
+assert.equal(closed.portfolio.closedTrades[0].exitReason, "STOP_LOSS");
