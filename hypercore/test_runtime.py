@@ -207,7 +207,11 @@ class HyperCoreTests(unittest.TestCase):
         self.assertGreaterEqual(json.loads(status.stdout)["logical_cpus"], 1)
         bench = subprocess.run([sys.executable, "-m", "hypercore", "benchmark", "--items", "100", "--workers", "2"], cwd=root, capture_output=True, text=True, timeout=20)
         self.assertEqual(bench.returncode, 0, bench.stderr)
-        self.assertEqual(json.loads(bench.stdout)["sum_of_squares"], sum(x * x for x in range(100)))
+        benchmark = json.loads(bench.stdout)
+        self.assertEqual(benchmark["sum_of_squares"], sum(x * x for x in range(100)))
+        self.assertGreater(benchmark["serial_elapsed_seconds"], 0)
+        self.assertGreater(benchmark["parallel_elapsed_seconds"], 0)
+        self.assertGreater(benchmark["speedup_ratio"], 0)
 
     def test_file_budget_failure_cleans_temporary_data(self):
         with tempfile.TemporaryDirectory() as tmp:
