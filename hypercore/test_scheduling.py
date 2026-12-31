@@ -43,6 +43,10 @@ class SchedulingTests(unittest.TestCase):
             self.assertEqual(core.resources()["pending_tasks"], 0)
             self.assertEqual(core.resources()["tasks_completed"], 20)
 
+    def test_bounded_map_clamps_to_runtime_queue_capacity(self):
+        with HyperCore(max_workers=1, max_pending_tasks=2) as core:
+            self.assertEqual(list(bounded_map(core, abs, [-1, -2, -3], max_in_flight=50)), [1, 2, 3])
+
     def test_bounded_map_supports_cpu_processes(self):
         with HyperCore(max_workers=2, max_pending_tasks=2) as core:
             self.assertEqual(list(bounded_map(
