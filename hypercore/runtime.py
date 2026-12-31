@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 import shutil
+import time
 import tempfile
 import zlib
 from typing import Callable, Any, Iterator
@@ -71,6 +72,10 @@ class HyperCore:
         self.max_pending_tasks = pending_limit
         self._task_slots = BoundedSemaphore(pending_limit)
         self._pending_tasks = 0
+        self._tasks_completed = 0
+        self._tasks_failed = 0
+        self._queue_rejections = 0
+        self._task_runtime_seconds = 0.0
         self.ram_budget_bytes = ram_budget_bytes
         self.max_spill_bytes = max_spill_bytes
         self._pool = ThreadPoolExecutor(max_workers=self.max_workers, thread_name_prefix="alver-io")
@@ -174,6 +179,10 @@ class HyperCore:
                 "worker_limit": self.max_workers,
                 "max_pending_tasks": self.max_pending_tasks,
                 "pending_tasks": self._pending_tasks,
+                "tasks_completed": self._tasks_completed,
+                "tasks_failed": self._tasks_failed,
+                "queue_rejections": self._queue_rejections,
+                "task_runtime_seconds": round(self._task_runtime_seconds, 6),
                 "ram_budget_bytes": self.ram_budget_bytes,
                 "ram_used_bytes": self._ram_used,
                 "spill_budget_bytes": self.max_spill_bytes,
@@ -187,20 +196,29 @@ class HyperCore:
     def _submit_bounded(self, executor: Any, fn: Callable[..., Any],
                         args: tuple[Any, ...], kwargs: dict[str, Any]) -> Future:
         if not self._task_slots.acquire(blocking=False):
+            self._queue_rejections += 1
             raise RuntimeError("HyperCore task queue is full")
         self._pending_tasks += 1
+        started = time.perf_counter()
         try:
             future = executor.submit(fn, *args, **kwargs)
         except Exception:
             self._pending_tasks -= 1
             self._task_slots.release()
             raise
-        future.add_done_callback(self._release_task_slot)
+        future.add_done_callback(lambda completed: self._release_task_slot(completed, started))
         return future
 
-    def _release_task_slot(self, _: Future) -> None:
+    def _release_task_slot(self, future: Future, started: float) -> None:
         with self._lock:
             self._pending_tasks -= 1
+            self._tasks_completed += 1
+            self._task_runtime_seconds += time.perf_counter() - started
+            try:
+                if future.exception() is not None:
+                    self._tasks_failed += 1
+            except Exception:
+                self._tasks_failed += 1
             self._task_slots.release()
 
     def submit(self, fn: Callable[..., Any], /, *args: Any, **kwargs: Any) -> Future:
