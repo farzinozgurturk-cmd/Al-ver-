@@ -21,13 +21,13 @@ A Pine Script strategy titled **استراتژی روند-مومنتوم بیت�
 
 
 ## Runtime resilience update
-Kronos is an optional advisory component. If its source download, model loading, dependency import, or inference fails, the local runner continues with Binance completed OHLCV, the base engine, and the specialist agents; the saved JSON explicitly records whether Kronos was available, disabled, or unavailable. Set `ALVER_ENABLE_KRONOS=false` to skip Kronos. The legacy Kaggle/Colab notebooks are retained only as archived compatibility artifacts and must not be used while HyperCompute is the active engine. A missing Kronos forecast is not silently represented as a successful forecast.
+Kronos is an optional advisory component. If its source download, model loading, dependency import, or inference fails, the local runner continues with Binance completed OHLCV, the base engine, and the specialist agents; the saved JSON explicitly records whether Kronos was available, disabled, or unavailable. Set `ALVER_ENABLE_KRONOS=false` to skip Kronos. The Kaggle notebook is disabled and non-executable; Colab is inactive during this migration. A missing Kronos forecast is not silently represented as a successful forecast.
 
 ## Additional implemented research inputs
 
 - **Binance CVD:** the local runner collects a rolling snapshot of up to 1,000 aggregate trades and passes aggressive-buy/sell pressure to the tenth specialist. It is a limited snapshot, not exchange-wide cumulative volume.
 - **Bitcoin on-chain context:** mempool.space is the public fallback; an existing Bitcoin Core node can be used through read-only RPC secrets. Network congestion never independently creates a LONG/SHORT vote.
-- **Toobit USDT-M Futures connector:** Toobit is the sole active exchange target. Signed read-only balance, positions, and leverage/mode queries are implemented in `services/local_runner/toobit_futures.py`. Store credentials only in Kaggle/Colab Secrets. Live order placement is hard-disabled in this release. KuCoin network access is hard-disabled.
+- **Toobit USDT-M Futures connector:** Toobit is the sole active exchange target. Signed read-only balance, positions, and leverage/mode queries are implemented in `services/local_runner/toobit_futures.py`. Store credentials in local environment variables or a supported secret store. Live order placement is hard-disabled in this release. KuCoin network access is hard-disabled.
 - **Three-candle forecast:** the v1.10 timeframe module and tests are present in `src/trading/forecast-timeframes.ts`; the forecast remains advisory, not a probability or guaranteed price path.
 
 ## Verification boundary
@@ -39,4 +39,4 @@ GitHub Actions has passed the HyperCore/HyperCompute, Al ver v1.9 and SILO API/l
 
 The local runner now simulates SILO decisions in a virtual portfolio by default. It records equity, realized/unrealized P&L, fees, open risk, positions and closed trades in `ALVER_OUTPUT_DIR/paper_portfolio.json` (default virtual equity: 10,000 USDT; not a real exchange balance). Default risk limits: 0.5% per trade, 2% aggregate open risk, 2% daily loss, 5% drawdown, five open positions, plus conservative fee/slippage assumptions. Set `ALVER_PAPER_TRADING=false` to disable the simulation. The simulator cannot send real orders. Local output storage persists on the host; back up `ALVER_OUTPUT_DIR` to preserve run history.
 
-The read-only local dashboard is available at `dashboard/index.html` (open it in a browser and import `paper_portfolio.json` downloaded from Kaggle/Colab). It shows virtual equity, P&L, fees, risk, open positions, closed trades and agent/strategy attribution. See `dashboard/README.md`. A hosted multi-user dashboard, authenticated control API and persistent database are not deployed. Live execution remains disabled; no real exchange order can be sent by the research runner.
+The read-only local dashboard is available at `dashboard/index.html` (open it in a browser and import `paper_portfolio.json` from the local `ALVER_OUTPUT_DIR`). It shows virtual equity, P&L, fees, risk, open positions, closed trades and agent/strategy attribution. See `dashboard/README.md`. A hosted multi-user dashboard, authenticated control API and persistent database are not deployed. Live execution remains disabled; no real exchange order can be sent by the research runner.
