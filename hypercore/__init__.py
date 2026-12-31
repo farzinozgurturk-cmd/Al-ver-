@@ -1,8 +1,10 @@
-"""Al ver HyperCore local compute runtime."""
+"""Al ver local compute and HyperCompute runtime."""
 from .runtime import HyperCore, ResourceSnapshot, inspect_resources
 from .scheduling import bounded_map, recommend_worker_count
+from .hypercompute import Accelerator, ComputePlan, HyperCompute, detect_accelerator, host_summary
 
 __all__ = [
     "HyperCore", "ResourceSnapshot", "inspect_resources",
     "bounded_map", "recommend_worker_count",
+    "Accelerator", "ComputePlan", "HyperCompute", "detect_accelerator", "host_summary",
 ]
