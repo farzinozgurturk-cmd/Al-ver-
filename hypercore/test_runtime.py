@@ -200,9 +200,15 @@ class HyperCoreTests(unittest.TestCase):
             (orphan / "00000000.z").write_bytes(b"orphan")
             temp = storage / "unfinished.chunks.tmp"
             temp.mkdir()
+            stale_blob = storage / "stale.blob"
+            stale_blob.write_bytes(b"temporary spill")
+            stale_manifest = storage / "manifest.tmp"
+            stale_manifest.write_text("partial", encoding="utf-8")
             with HyperCore(max_workers=1, storage_dir=storage) as core:
                 self.assertFalse(orphan.exists())
                 self.assertFalse(temp.exists())
+                self.assertFalse(stale_blob.exists())
+                self.assertFalse(stale_manifest.exists())
                 self.assertEqual(core.resources()["streamed_files"], 0)
 
     def test_replacing_durable_file_is_atomic(self):
