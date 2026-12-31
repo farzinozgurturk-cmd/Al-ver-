@@ -294,13 +294,16 @@ class HyperCore:
         self._pool.shutdown(wait=True, cancel_futures=False)
         if self._cpu_pool is not None:
             self._cpu_pool.shutdown(wait=True, cancel_futures=False)
-        if delete_spill_files:
-            with self._lock:
-                for path, _ in self._spill.values():
-                    path.unlink(missing_ok=True)
+        with self._lock:
+            # One-off put() spill blobs are temporary; chunked files are durable
+            # unless the caller explicitly requests full spill cleanup.
+            for path, size in self._spill.values():
+                path.unlink(missing_ok=True)
+                self._spill_used -= size
+            self._spill.clear()
+            if delete_spill_files:
                 for path, _, _, _ in self._files.values():
                     shutil.rmtree(path, ignore_errors=True)
-                self._spill.clear()
                 self._files.clear()
                 self._spill_used = 0
                 self._write_manifest_unlocked()
