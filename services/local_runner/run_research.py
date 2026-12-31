@@ -12,6 +12,7 @@ from timeframe_adapter import to_silo_timeframes
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from hypercore import HyperCompute
+from hypercore.policy import enforce_compute_policy
 
 KRONOS_DIR = Path(os.environ.get("KRONOS_SOURCE_DIR", "/tmp/Al-ver-Kronos"))
 KRONOS_COMMIT = "67b630e67f6a18c9e9be918d9b4337c960db1e9a"
@@ -48,7 +49,9 @@ def load_kronos():
     tokenizer_revision = model_info(TOKENIZER_ID).sha
     tokenizer = KronosTokenizer.from_pretrained(TOKENIZER_ID, revision=tokenizer_revision)
     model = Kronos.from_pretrained(MODEL_ID, revision=model_revision)
-    device = "cuda:0" if torch.cuda.is_available() else "cpu"
+    with HyperCompute() as compute:
+        accelerator = compute.accelerator
+        device = f"cuda:{accelerator.device_index}" if accelerator.available else "cpu"
     predictor = KronosPredictor(model, tokenizer, device=device, max_context=512)
     return predictor, model_revision, tokenizer_revision, device
 
@@ -94,6 +97,7 @@ def safe_kronos_forecast(history, interval):
         return None, {"status": "unavailable", "errorType": type(exc).__name__}, None
 
 def main():
+    active_backend = enforce_compute_policy()
     symbol = os.environ.get("ALVER_SYMBOL", "BTCUSDT").upper().replace("/", "")
     os.environ["ALVER_SYMBOL"] = symbol
     market_type = os.environ.get("ALVER_MARKET_TYPE", "spot").lower()
@@ -149,7 +153,7 @@ def main():
                  "kronosTokenizerRevision":kforecast.get("tokenizerRevision") if kforecast else None,
                  "device":device,"cvdSource":"Binance public aggregate trades",
                  "dataFetchedAt":datetime.now(timezone.utc).isoformat(),
-                 "hypercompute":hypercompute_status}}
+                 "hypercompute":hypercompute_status,"activeComputeBackend":active_backend}}
     cmd = ["npx", "--yes", "tsx", str(ROOT / "scripts/silo_local_runner.ts")]
     result = subprocess.run(cmd, input=json.dumps(payload), text=True, capture_output=True, cwd=ROOT)
     if result.returncode:
