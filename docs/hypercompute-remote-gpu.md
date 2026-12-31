@@ -55,3 +55,20 @@ Target accelerators for evaluation include NVIDIA H100/H200/B200 and AMD
 MI300X/MI325X, subject to provider availability and software compatibility.
 Benchmark throughput, latency, memory use, cost per completed task and failure
 recovery against the Kaggle baseline before claiming any multiplier.
+
+## Distributed runtime smoke test
+
+After GPU nodes are provisioned with compatible NVIDIA drivers, CUDA and
+PyTorch/NCCL, launch the same command on all nodes with a shared reachable
+master address and unique node ranks. Example for a single 4-GPU node:
+
+```bash
+torchrun --standalone --nnodes=1 --nproc-per-node=4 scripts/hypercompute_nccl_probe.py
+```
+
+For multiple nodes, configure `--nnodes`, `--node-rank`,
+`--master-addr` and `--master-port` consistently across all nodes. The
+probe performs an NCCL all-reduce and verifies the expected result. Do not
+open the master port to the public internet; use the provider's private
+network/firewall rules. This probe verifies communication only, not model
+parallelism or end-to-end SILO/Kronos performance.
