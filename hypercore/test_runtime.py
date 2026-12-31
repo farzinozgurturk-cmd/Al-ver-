@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from threading import Event
 from pathlib import Path
 
 from runtime import HyperCore, inspect_resources
@@ -11,6 +12,11 @@ from runtime import HyperCore, inspect_resources
 
 def square(value):
     return value * value
+
+
+def wait_for_release(gate, value):
+    gate.wait(timeout=5)
+    return value
 
 
 class HyperCoreTests(unittest.TestCase):
@@ -41,6 +47,19 @@ class HyperCoreTests(unittest.TestCase):
     def test_parallel_task_submission(self):
         with HyperCore(max_workers=2) as core:
             self.assertEqual(core.submit(sum, [2, 3, 5]).result(timeout=2), 10)
+
+    def test_task_queue_is_bounded_and_slots_are_released(self):
+        gate = Event()
+        with HyperCore(max_workers=1, max_pending_tasks=1) as core:
+            first = core.submit(wait_for_release, gate, "done")
+            with self.assertRaisesRegex(RuntimeError, "queue is full"):
+                core.submit(sum, [1, 2, 3])
+            self.assertEqual(core.resources()["pending_tasks"], 1)
+            gate.set()
+            self.assertEqual(first.result(timeout=2), "done")
+            second = core.submit(sum, [1, 2, 3])
+            self.assertEqual(second.result(timeout=2), 6)
+            self.assertEqual(core.resources()["pending_tasks"], 0)
 
     def test_process_pool_cpu_task(self):
         with HyperCore(max_workers=1) as core:
