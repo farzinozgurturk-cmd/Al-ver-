@@ -19,6 +19,7 @@ class Accelerator:
     memory_bytes: int | None = None
     runtime: str | None = None
     reason: str | None = None
+    device_index: int = 0
 
 
 def detect_accelerator() -> Accelerator:
@@ -32,11 +33,15 @@ def detect_accelerator() -> Accelerator:
         count = int(torch.cuda.device_count())
         if count < 1:
             return Accelerator(False, runtime="torch", reason="Accelerator runtime reported zero devices")
-        props = torch.cuda.get_device_properties(0)
         runtime = "ROCm" if getattr(torch.version, "hip", None) else "CUDA"
+        devices = [(index, torch.cuda.get_device_properties(index)) for index in range(count)]
+        # Prefer the visible device with the largest VRAM; never assume device 0 is best.
+        device_index, props = max(
+            devices, key=lambda item: int(getattr(item[1], "total_memory", 0))
+        )
         return Accelerator(
             True, "AMD" if runtime == "ROCm" else "NVIDIA", str(props.name), count,
-            int(getattr(props, "total_memory", 0)) or None, runtime, None,
+            int(getattr(props, "total_memory", 0)) or None, runtime, None, device_index,
         )
     except Exception as exc:
         return Accelerator(False, runtime="torch", reason=f"Detection failed: {type(exc).__name__}")
@@ -88,7 +93,7 @@ The local runner uses bounded tasks for concurrent candle acquisition.
                 reason = "GPU hardware exists but this task has no GPU implementation"
             raise RuntimeError(f"GPU-required task cannot run: {reason}")
         if usable_gpu:
-            return ComputePlan("local-gpu", "cuda:0", self.accelerator, gpu_required, False)
+            return ComputePlan("local-gpu", f"cuda:{self.accelerator.device_index}", self.accelerator, gpu_required, False)
         if not self.allow_cpu_fallback:
             raise RuntimeError("No compatible GPU task path and CPU fallback is disabled")
         return ComputePlan("local-cpu", "cpu", self.accelerator, gpu_required, has_gpu_impl)
