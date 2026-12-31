@@ -59,6 +59,51 @@ class HyperCoreTests(unittest.TestCase):
                 self.assertTrue(core.delete("dataset"))
                 self.assertEqual(core.resources()["streamed_files"], 0)
 
+    def test_chunked_file_survives_runtime_restart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source.bin"
+            payload = os.urandom(4097)
+            source.write_bytes(payload)
+            storage = root / "store"
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=100_000, storage_dir=storage) as core:
+                core.store_file("durable", source, chunk_size=257)
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=100_000, storage_dir=storage) as recovered:
+                self.assertEqual(b"".join(recovered.iter_file("durable")), payload)
+                self.assertEqual(recovered.resources()["streamed_files"], 1)
+
+    def test_chunk_corruption_is_detected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source.bin"
+            source.write_bytes(b"integrity-check" * 100)
+            storage = root / "store"
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=100_000, storage_dir=storage) as core:
+                core.store_file("checked", source, chunk_size=128)
+                chunk = next((storage / ( __import__("hashlib").sha256(b"checked").hexdigest() + ".chunks")).glob("*.z"))
+                chunk.write_bytes(b"corrupted")
+                with self.assertRaisesRegex(OSError, "checksum mismatch"):
+                    b"".join(core.iter_file("checked"))
+
+    def test_delete_persists_manifest_removal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source.bin"
+            source.write_bytes(b"persistent")
+            storage = root / "store"
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=100_000, storage_dir=storage) as core:
+                core.store_file("gone", source, chunk_size=4)
+                self.assertTrue(core.delete("gone"))
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=100_000, storage_dir=storage) as recovered:
+                self.assertEqual(recovered.resources()["streamed_files"], 0)
+                with self.assertRaises(KeyError):
+                    list(recovered.iter_file("gone"))
+
     def test_cli_status_and_benchmark(self):
         root = Path(__file__).resolve().parents[1]
         status = subprocess.run([sys.executable, "-m", "hypercore", "status"], cwd=root, capture_output=True, text=True, timeout=10)
