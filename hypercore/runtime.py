@@ -142,7 +142,8 @@ class HyperCore:
             if not damaged.exists():
                 self._manifest_path.replace(damaged)
 
-    def _write_manifest_unlocked(self) -> None:
+    def _write_manifest_unlocked(self, files: dict[str, tuple[Path, int, int, tuple[str, ...]]] | None = None) -> None:
+        entries = self._files if files is None else files
         records = {
             key: {
                 "folder": folder.name,
@@ -150,7 +151,7 @@ class HyperCore:
                 "original_bytes": original,
                 "sha256": list(hashes),
             }
-            for key, (folder, packed, original, hashes) in self._files.items()
+            for key, (folder, packed, original, hashes) in entries.items()
         }
         temp = self._manifest_path.with_suffix(".tmp")
         with temp.open("w", encoding="utf-8") as stream:
@@ -236,7 +237,7 @@ class HyperCore:
 
     def put(self, key: str, data: bytes) -> str:
         self._ensure_open()
-        if not key or not isinstance(data, bytes):
+        if not isinstance(key, str) or not key or not isinstance(data, bytes):
             raise TypeError("key must be non-empty and data must be bytes")
         packed = zlib.compress(data, level=3)
         with self._lock:
@@ -267,18 +268,26 @@ class HyperCore:
             return zlib.decompress(entry[0].read_bytes())
 
     def store_file(self, key: str, source: str | Path, *, chunk_size: int = 4 * 1024 * 1024) -> int:
-        """Compress and store a large file chunk-by-chunk without reading it all into RAM."""
+        """Atomically replace a durable file using bounded, compressed chunks."""
         self._ensure_open()
-        if not key or chunk_size < 1:
-            raise ValueError("key must be non-empty and chunk_size must be positive")
+        if not isinstance(key, str) or not key or not isinstance(chunk_size, int) or chunk_size < 1:
+            raise ValueError("key must be non-empty and chunk_size must be a positive integer")
         source_path = Path(source)
         if not source_path.is_file():
             raise FileNotFoundError(source_path)
-        folder = self.storage_dir / (hashlib.sha256(key.encode("utf-8")).hexdigest() + ".chunks")
-        temp_folder = folder.with_name(folder.name + ".tmp")
         with self._lock:
-            self._remove_unlocked(key)
-            shutil.rmtree(temp_folder, ignore_errors=True)
+            old_file = self._files.get(key)
+            old_spill = self._spill.get(key)
+            old_ram = self._ram.get(key)
+            base_used = self._spill_used
+            if old_file is not None:
+                base_used -= old_file[1]
+            if old_spill is not None:
+                base_used -= old_spill[1]
+
+            stem = hashlib.sha256(key.encode("utf-8")).hexdigest()
+            folder = self.storage_dir / f"{stem}.{uuid.uuid4().hex}.chunks"
+            temp_folder = folder.with_name(folder.name + ".tmp")
             temp_folder.mkdir(parents=True, exist_ok=False)
             packed_total = 0
             original_total = 0
@@ -294,19 +303,35 @@ class HyperCore:
                         checksums.append(hashlib.sha256(packed).hexdigest())
                         packed_total += len(packed)
                         original_total += len(chunk)
-                        if packed_total > self.max_spill_bytes - self._spill_used:
+                        if packed_total > self.max_spill_bytes - base_used:
                             raise MemoryError("HyperCore spill budget is full")
                         if packed_total > shutil.disk_usage(self.storage_dir).free:
                             raise OSError("Insufficient free disk space for HyperCore file tier")
                         (temp_folder / f"{index:08d}.z").write_bytes(packed)
                         index += 1
                 temp_folder.replace(folder)
+                replacement = dict(self._files)
+                replacement[key] = (folder, packed_total, original_total, tuple(checksums))
+                try:
+                    self._write_manifest_unlocked(replacement)
+                except Exception:
+                    shutil.rmtree(folder, ignore_errors=True)
+                    raise
             except Exception:
                 shutil.rmtree(temp_folder, ignore_errors=True)
                 raise
-            self._files[key] = (folder, packed_total, original_total, tuple(checksums))
-            self._spill_used += packed_total
-            self._write_manifest_unlocked()
+
+            # Commit in-memory accounting only after the durable manifest is replaced.
+            self._files = replacement
+            self._spill_used = base_used + packed_total
+            if old_ram is not None:
+                self._ram.pop(key, None)
+                self._ram_used -= len(zlib.decompress(old_ram))
+            if old_spill is not None:
+                self._spill.pop(key, None)
+                old_spill[0].unlink(missing_ok=True)
+            if old_file is not None:
+                shutil.rmtree(old_file[0], ignore_errors=True)
             return original_total
 
     def iter_file(self, key: str) -> Iterator[bytes]:
