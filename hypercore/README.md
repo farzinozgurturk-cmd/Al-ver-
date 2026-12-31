@@ -8,6 +8,8 @@ on the device. It cannot manufacture physical CPU cores, RAM chips, or storage.
 - Local CPU/RAM/free-disk telemetry plus task completion, failure, runtime and queue-rejection metrics.
 - Bounded thread scheduling for I/O-oriented work, with backpressure that rejects excess queued tasks instead of allowing unbounded queue growth. Queue pressure and task outcomes are exposed through `resources()`.
 - Opt-in process-pool execution for CPU-heavy, picklable functions.
+- Memory-aware worker recommendations using available RAM, a configurable reserve, and per-worker memory estimates.
+- Ordered bounded batch submission (`bounded_map`) that lazily consumes inputs and caps in-flight work, with optional local process execution.
 - Compressed RAM tier and bounded compressed disk spill.
 - Chunked compressed file storage and streaming reads for datasets larger than RAM.
 - Explicit memory and disk budgets, temporary-file cleanup, and unit tests.
@@ -26,6 +28,20 @@ Show local resources:
 ```sh
 python -m hypercore status
 ```
+
+Get a conservative worker recommendation from local CPU/RAM estimates (defaults: 256 MiB per worker and 512 MiB reserved):
+
+```sh
+python -m hypercore recommend
+```
+
+Adjust the memory assumptions when the workload needs more or less RAM:
+
+```sh
+python -m hypercore recommend --max-workers 6 --memory-per-worker-mib 512 --reserve-memory-mib 1024
+```
+
+Use `bounded_map(core, fn, items, max_in_flight=...)` to submit large iterables without creating an unbounded list of futures. Results are yielded in input order. For CPU-bound picklable functions, pass `cpu_bound=True`.
 
 Run the local self-check suite (RAM, disk spill, thread/process execution,
 and chunked storage restore):
