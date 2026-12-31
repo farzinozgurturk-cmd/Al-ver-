@@ -1,4 +1,4 @@
-"""Al ver HyperCompute: capability-aware execution over existing HyperCore."""
+"""Al ver HyperCompute: capability-aware execution over existing HyperCore.\n\nThe local research runner uses this controller for bounded multi-timeframe\nmarket-data acquisition; model inference uses the detected PyTorch device.\n"""
 from __future__ import annotations
 
 from concurrent.futures import Future
