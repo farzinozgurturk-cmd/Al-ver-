@@ -358,6 +358,35 @@ class HyperCore:
         if total != expected_total:
             raise OSError("HyperCore file tier original size mismatch")
 
+    def restore_file(self, key: str, destination: str | Path) -> int:
+        """Restore a streamed file atomically without buffering it all in RAM."""
+        self._ensure_open()
+        target = Path(destination)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            target.resolve().relative_to(self.storage_dir.resolve())
+        except ValueError:
+            pass
+        else:
+            raise ValueError("restore destination must be outside HyperCore storage")
+        descriptor, temporary_name = tempfile.mkstemp(
+            prefix=f".{target.name}.", suffix=".tmp", dir=target.parent
+        )
+        temporary = Path(temporary_name)
+        total = 0
+        try:
+            with os.fdopen(descriptor, "wb") as stream:
+                for chunk in self.iter_file(key):
+                    stream.write(chunk)
+                    total += len(chunk)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, target)
+            return total
+        except Exception:
+            temporary.unlink(missing_ok=True)
+            raise
+
     def delete(self, key: str) -> bool:
         with self._lock:
             return self._remove_unlocked(key)
