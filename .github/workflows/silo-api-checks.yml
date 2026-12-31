@@ -7,6 +7,7 @@ on:
       - "services/kaggle_worker/**"
       - "services/local_runner/**"
       - "scripts/silo_local_runner*"
+      - "scripts/validate_notebooks.py"
       - "src/trading/**"
       - "services/tradingview_webhook/**"
       - "tradingview/**"
