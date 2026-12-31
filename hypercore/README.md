@@ -27,7 +27,7 @@ Show local resources:
 python -m hypercore status
 ```
 
-Run a bounded CPU benchmark:
+Run a bounded CPU benchmark. It checks the parallel result against a serial baseline and reports elapsed times and measured speedup (which may be below 1.0 when process overhead dominates):
 
 ```sh
 python -m hypercore benchmark --items 1000000 --workers 4
