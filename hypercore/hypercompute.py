@@ -56,6 +56,7 @@ class HyperCompute:
 
     A GPU function is supplied by the workload author and receives device='cuda:0'.
     No cloud backend is registered; this controller cannot rent or activate one.
+The local runner uses bounded tasks for concurrent candle acquisition.
     """
 
     def __init__(self, core: HyperCore | None = None, *, allow_cpu_fallback: bool = True):
