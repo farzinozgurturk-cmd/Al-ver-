@@ -10,6 +10,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .runtime import HyperCore, inspect_resources
+from .scheduling import recommend_worker_count
 
 
 def _sum_squares(bounds: tuple[int, int]) -> int:
@@ -25,12 +26,35 @@ def main() -> int:
     bench = sub.add_parser("benchmark", help="run a bounded local CPU benchmark")
     bench.add_argument("--items", type=int, default=1_000_000)
     bench.add_argument("--workers", type=int, default=min(os.cpu_count() or 1, 4))
+    recommend = sub.add_parser("recommend", help="recommend a conservative local worker count")
+    recommend.add_argument("--max-workers", type=int, default=None)
+    recommend.add_argument("--memory-per-worker-mib", type=int, default=256)
+    recommend.add_argument("--reserve-memory-mib", type=int, default=512)
     doctor = sub.add_parser("doctor", help="run safe local HyperCore self-checks")
     doctor.add_argument("--workers", type=int, default=min(os.cpu_count() or 1, 2))
     args = parser.parse_args()
 
     if args.command == "status":
         print(json.dumps(asdict(inspect_resources(args.storage_dir)), indent=2))
+        return 0
+
+    if args.command == "recommend":
+        if args.memory_per_worker_mib < 1 or args.reserve_memory_mib < 0:
+            parser.error("memory limits must be positive (reserve may be zero)")
+        resources = inspect_resources()
+        workers = recommend_worker_count(
+            max_workers=args.max_workers,
+            memory_per_worker_bytes=args.memory_per_worker_mib * 1024 * 1024,
+            reserve_memory_bytes=args.reserve_memory_mib * 1024 * 1024,
+            snapshot=resources,
+        )
+        print(json.dumps({
+            "recommended_workers": workers,
+            "memory_per_worker_bytes": args.memory_per_worker_mib * 1024 * 1024,
+            "reserve_memory_bytes": args.reserve_memory_mib * 1024 * 1024,
+            "resources": asdict(resources),
+            "note": "Recommendation only; it does not reserve RAM or guarantee available capacity.",
+        }, indent=2))
         return 0
 
     if args.command == "doctor":
