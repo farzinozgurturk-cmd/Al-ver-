@@ -12,6 +12,10 @@ on:
       - "hypercore/**"
       - ".github/workflows/hypercore-checks.yml"
 
+concurrency:
+  group: hypercore-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
