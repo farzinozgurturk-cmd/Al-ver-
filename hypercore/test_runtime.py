@@ -170,6 +170,43 @@ class HyperCoreTests(unittest.TestCase):
                 self.assertFalse(temp.exists())
                 self.assertEqual(core.resources()["streamed_files"], 0)
 
+    def test_replacing_durable_file_is_atomic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first = root / "first.bin"
+            second = root / "second.bin"
+            first.write_bytes(b"first-version")
+            second.write_bytes(b"second-version" * 10)
+            storage = root / "store"
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=100_000, storage_dir=storage) as core:
+                core.store_file("replace", first, chunk_size=4)
+                old_folder = core._files["replace"][0]
+                core.store_file("replace", second, chunk_size=7)
+                self.assertEqual(b"".join(core.iter_file("replace")), second.read_bytes())
+                self.assertFalse(old_folder.exists())
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=100_000, storage_dir=storage) as recovered:
+                self.assertEqual(b"".join(recovered.iter_file("replace")), second.read_bytes())
+
+    def test_failed_replacement_preserves_previous_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first = root / "first.bin"
+            second = root / "too-large.bin"
+            first.write_bytes(b"preserve-this-version")
+            second.write_bytes(os.urandom(2048))
+            storage = root / "store"
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=128, storage_dir=storage) as core:
+                core.store_file("stable", first, chunk_size=8)
+                with self.assertRaises(MemoryError):
+                    core.store_file("stable", second, chunk_size=128)
+                self.assertEqual(b"".join(core.iter_file("stable")), first.read_bytes())
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=128, storage_dir=storage) as recovered:
+                self.assertEqual(b"".join(recovered.iter_file("stable")), first.read_bytes())
+
     def test_chunk_corruption_is_detected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -179,7 +216,8 @@ class HyperCoreTests(unittest.TestCase):
             with HyperCore(max_workers=1, ram_budget_bytes=0,
                            max_spill_bytes=100_000, storage_dir=storage) as core:
                 core.store_file("checked", source, chunk_size=128)
-                chunk = next((storage / ( __import__("hashlib").sha256(b"checked").hexdigest() + ".chunks")).glob("*.z"))
+                chunk_folder = next(storage.glob(__import__("hashlib").sha256(b"checked").hexdigest() + ".*.chunks"))
+                chunk = next(chunk_folder.glob("*.z"))
                 chunk.write_bytes(b"corrupted")
                 with self.assertRaisesRegex(OSError, "checksum mismatch"):
                     b"".join(core.iter_file("checked"))
