@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from hypercore.hypercompute import Accelerator, HyperCompute
 from hypercore.remote_gpu import RemoteGPUStatus
+from hypercore.cluster import GPUWorker
 from hypercore.runtime import HyperCore
 
 
@@ -56,6 +57,15 @@ class HyperComputeTests(unittest.TestCase):
             engine = HyperCompute(self.core)
             self.assertEqual(engine.submit(cpu_add, 4, 5, gpu_fn=gpu_add).result(timeout=5),
                              (9, "cuda:1"))
+
+    def test_hypercompute_cluster_planning(self):
+        self.engine.register_gpu_worker(
+            GPUWorker("gpu-a", "test-provider", "H100", 80 * 1024**3, 2, True, True)
+        )
+        plan = self.engine.plan_cluster(min_gpus=2, parallelism="tensor")
+        self.assertEqual(plan["gpu_count"], 2)
+        self.assertEqual(plan["backend"], "nccl")
+        self.assertEqual(self.engine.cluster_status()["ready_workers"], 1)
 
     def test_remote_worker_is_opt_in(self):
         with patch.dict(os.environ, {}, clear=True):
