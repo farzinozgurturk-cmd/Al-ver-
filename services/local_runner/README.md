@@ -1,8 +1,8 @@
 # Al ver — local Kronos + SILO research runner
 
-The active runtime architecture is GitHub + Kaggle + Google Colab. Railway is paused. The local runner is the primary on-demand execution path and does not require PostgreSQL, a hosted SILO API, or a hosted Kronos endpoint.
+The active compute direction is GitHub + Al ver HyperCompute. HyperCompute is the local-first execution controller built on HyperCore; it detects available CPU/GPU resources and runs bounded work without renting or provisioning cloud infrastructure. Kaggle and Google Colab notebooks remain compatibility/fallback paths until local HyperCompute runs are validated on the target machine. Railway is paused. The local runner does not require PostgreSQL, a hosted SILO API, or a hosted Kronos endpoint.
 
-## Run in Kaggle or Colab
+## Run locally through HyperCompute\n\nFrom the repository root, install the dependencies in `services/local_runner/requirements.txt`, install Node.js/npm, then run:\n\n```sh\nALVER_SYMBOL=BTCUSDT ALVER_MARKET_TYPE=spot ALVER_INTERVAL=1h python services/local_runner/run_research.py\n```\n\nThe runner uses HyperCompute to fetch the 5m, 1h and 4h candle sets concurrently with bounded local workers. Kronos uses CUDA/ROCm through PyTorch when a compatible accelerator is detected; otherwise it runs on CPU. The run manifest records HyperCompute resource and accelerator status. This is local execution on the machine where the command runs, not remote GPU hosting.\n\n## Compatibility run in Kaggle or Colab
 1. Open `notebooks/kaggle_silo_worker.ipynb` or `notebooks/colab_silo_research.ipynb`.
 2. Set `ALVER_SYMBOL` (for example `BTCUSDT`), `ALVER_MARKET_TYPE` (`spot` or `perpetual`) and `ALVER_INTERVAL` (`5m`, `1h`, or `4h`).
 3. Run all cells. The notebook installs the local runner dependencies, checks out Kronos source at commit `67b630e67f6a18c9e9be918d9b4337c960db1e9a`, and starts `services/local_runner/run_research.py`.
