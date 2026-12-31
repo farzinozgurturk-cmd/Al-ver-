@@ -8,6 +8,7 @@ import importlib.util
 import platform
 
 from .runtime import HyperCore
+from .remote_gpu import RemoteGPUClient, RemoteGPUError
 
 
 @dataclass(frozen=True)
@@ -69,6 +70,14 @@ The local runner uses bounded tasks for concurrent candle acquisition.
         self._owns_core = core is None
         self.allow_cpu_fallback = bool(allow_cpu_fallback)
         self.accelerator = detect_accelerator()
+        import os
+        self._remote_client: RemoteGPUClient | None = None
+        self._remote_error: str | None = None
+        if os.getenv("ALVER_REMOTE_GPU_ENABLED", "").lower() == "true":
+            try:
+                self._remote_client = RemoteGPUClient()
+            except RemoteGPUError as exc:
+                self._remote_error = str(exc)
 
     def status(self) -> dict[str, Any]:
         return {
