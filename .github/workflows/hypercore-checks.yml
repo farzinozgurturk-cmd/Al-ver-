@@ -34,3 +34,7 @@ jobs:
         run: python -m compileall -q hypercore services/local_runner
       - name: Run HyperCore unit tests
         run: python -m unittest discover -s hypercore -p 'test_*.py' -v
+      - name: Run HyperCore storage and scheduler self-check
+        run: python -m hypercore doctor
+      - name: Report HyperCompute host capabilities
+        run: python -m hypercore hypercompute-status
