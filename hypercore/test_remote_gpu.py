@@ -1,20 +1,22 @@
-import pytest
+"""Safety tests for the remote GPU client."""
+import unittest
 
 from hypercore.remote_gpu import RemoteGPUClient, RemoteGPUError
 
 
-def test_remote_gpu_requires_endpoint_and_token(monkeypatch):
-    monkeypatch.delenv("ALVER_REMOTE_GPU_URL", raising=False)
-    monkeypatch.delenv("ALVER_REMOTE_GPU_TOKEN", raising=False)
-    with pytest.raises(RemoteGPUError, match="URL"):
-        RemoteGPUClient()
+class RemoteGPUClientTests(unittest.TestCase):
+    def test_requires_endpoint(self):
+        with self.assertRaisesRegex(RemoteGPUError, "URL"):
+            RemoteGPUClient(endpoint="", token="token")
+
+    def test_requires_https(self):
+        with self.assertRaisesRegex(RemoteGPUError, "HTTPS"):
+            RemoteGPUClient("http://worker.example", "token")
+
+    def test_requires_token(self):
+        with self.assertRaisesRegex(RemoteGPUError, "TOKEN"):
+            RemoteGPUClient("https://worker.example", "")
 
 
-def test_remote_gpu_requires_https():
-    with pytest.raises(RemoteGPUError, match="HTTPS"):
-        RemoteGPUClient("http://worker.example", "token")
-
-
-def test_remote_gpu_requires_token():
-    with pytest.raises(RemoteGPUError, match="TOKEN"):
-        RemoteGPUClient("https://worker.example", "")
+if __name__ == "__main__":
+    unittest.main()
