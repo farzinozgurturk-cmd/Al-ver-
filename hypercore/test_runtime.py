@@ -99,6 +99,40 @@ class HyperCoreTests(unittest.TestCase):
                 self.assertTrue(core.delete("dataset"))
                 self.assertEqual(core.resources()["streamed_files"], 0)
 
+    def test_restore_file_streams_atomically(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source.bin"
+            destination = root / "restored.bin"
+            payload = os.urandom(8193)
+            source.write_bytes(payload)
+            storage = root / "store"
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=100_000, storage_dir=storage) as core:
+                core.store_file("restore", source, chunk_size=511)
+                self.assertEqual(core.restore_file("restore", destination), len(payload))
+                self.assertEqual(destination.read_bytes(), payload)
+                with self.assertRaisesRegex(ValueError, "outside HyperCore storage"):
+                    core.restore_file("restore", storage / "unsafe.bin")
+
+    def test_restore_corruption_preserves_existing_destination(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source.bin"
+            destination = root / "restored.bin"
+            source.write_bytes(b"valid source data" * 100)
+            destination.write_bytes(b"existing destination")
+            storage = root / "store"
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=100_000, storage_dir=storage) as core:
+                core.store_file("restore", source, chunk_size=128)
+                chunk = next(next(storage.glob(__import__("hashlib").sha256(b"restore").hexdigest() + ".*.chunks")).glob("*.z"))
+                chunk.write_bytes(b"broken")
+                with self.assertRaisesRegex(OSError, "checksum mismatch"):
+                    core.restore_file("restore", destination)
+                self.assertEqual(destination.read_bytes(), b"existing destination")
+                self.assertFalse(any(root.glob(".restored.bin.*.tmp")))
+
     def test_chunked_file_survives_runtime_restart(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
