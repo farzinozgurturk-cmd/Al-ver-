@@ -11,7 +11,7 @@ on the device. It cannot manufacture physical CPU cores, RAM chips, or storage.
 - Compressed RAM tier and bounded compressed disk spill.
 - Chunked compressed file storage and streaming reads for datasets larger than RAM.
 - Explicit memory and disk budgets, temporary-file cleanup, and unit tests.
-- Persistent chunked-file metadata with restart recovery and per-chunk SHA-256 integrity checks. `store_file` data survives a normal `close()`; call `close(delete_spill_files=True)` to remove it.
+- Transactional chunked-file replacement with restart recovery, per-chunk SHA-256 integrity checks, and rollback that preserves the previous file when a replacement exceeds quota. `store_file` data survives a normal `close()`; call `close(delete_spill_files=True)` to remove it.
 - No cloud compute, rented server, paid API, telemetry upload, or external runtime.
 
 Default worker count is capped at four to avoid automatically monopolizing the
@@ -48,7 +48,9 @@ with HyperCore(ram_budget_bytes=64 * 1024 * 1024,
 For large files, use `store_file(key, path, chunk_size=...)` and consume
 `iter_file(key)` incrementally instead of loading the entire dataset into RAM.
 Chunked files are indexed in a local `manifest.json` and recovered on the next
-runtime start. Each compressed chunk is SHA-256 checked before decompression;
+runtime start. New versions use unique chunk directories; the manifest is committed
+before the previous version is deleted, so interrupted replacements retain the
+last committed version. Each compressed chunk is SHA-256 checked before decompression;
 missing or modified chunks raise an error rather than silently returning data.
 The manifest is local and is not uploaded or synchronized.
 
