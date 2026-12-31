@@ -312,6 +312,17 @@ class HyperCoreTests(unittest.TestCase):
         self.assertGreater(benchmark["parallel_elapsed_seconds"], 0)
         self.assertGreater(benchmark["speedup_ratio"], 0)
 
+    def test_cli_doctor_self_check(self):
+        root = Path(__file__).resolve().parents[1]
+        result = subprocess.run(
+            [sys.executable, "-m", "hypercore", "doctor", "--workers", "1"],
+            cwd=root, capture_output=True, text=True, timeout=30
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        report = json.loads(result.stdout)
+        self.assertTrue(report["ok"], report)
+        self.assertTrue(all(report["checks"].values()))
+
     def test_file_budget_failure_cleans_temporary_data(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
