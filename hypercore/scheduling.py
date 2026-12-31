@@ -45,9 +45,9 @@ def bounded_map(
     cpu_bound: bool = False,
 ) -> Iterator[R]:
     """Yield results in input order while bounding submitted-but-unconsumed work."""
-    limit = core.max_pending_tasks if max_in_flight is None else max_in_flight
-    if limit < 1:
+    if max_in_flight is not None and max_in_flight < 1:
         raise ValueError("max_in_flight must be at least 1")
+    limit = min(core.max_pending_tasks, max_in_flight or core.max_pending_tasks)
     submit = core.submit_cpu if cpu_bound else core.submit
     iterator = iter(items)
     pending: deque[Future] = deque()
