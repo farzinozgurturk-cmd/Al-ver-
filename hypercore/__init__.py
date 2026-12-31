@@ -13,3 +13,4 @@ __all__ = [
 from .policy import enforce_compute_policy
 from .remote_gpu import RemoteGPUClient, RemoteGPUError, RemoteGPUStatus
 from .cluster import GPUWorker, HyperComputeCluster, ClusterPlan
+from .distributed import DistributedGPUError, distributed_environment, initialize_nccl, all_reduce_sum, shutdown
