@@ -38,16 +38,25 @@ def main() -> int:
     width = (args.items + count - 1) // count
     chunks = [(start, min(start + width, args.items))
               for start in range(0, args.items, width)]
-    started = time.perf_counter()
+    serial_started = time.perf_counter()
+    serial_result = _sum_squares((0, args.items))
+    serial_elapsed = time.perf_counter() - serial_started
+    parallel_started = time.perf_counter()
     with HyperCore(max_workers=count, ram_budget_bytes=0, max_spill_bytes=0) as core:
         futures = [core.submit_cpu(_sum_squares, bounds) for bounds in chunks]
         result = sum(future.result() for future in futures)
-        elapsed = time.perf_counter() - started
+        parallel_elapsed = time.perf_counter() - parallel_started
+        if result != serial_result:
+            raise RuntimeError("parallel benchmark result did not match serial baseline")
         print(json.dumps({
             "items": args.items,
             "workers": core.max_workers,
             "sum_of_squares": result,
-            "elapsed_seconds": round(elapsed, 6),
+            "serial_elapsed_seconds": round(serial_elapsed, 6),
+            "parallel_elapsed_seconds": round(parallel_elapsed, 6),
+            "elapsed_seconds": round(parallel_elapsed, 6),
+            "speedup_ratio": round(serial_elapsed / parallel_elapsed, 3)
+                if parallel_elapsed else None,
             "resources": core.resources(),
         }, indent=2))
     return 0
