@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from threading import Event
 from pathlib import Path
 
@@ -188,6 +189,26 @@ class HyperCoreTests(unittest.TestCase):
             with HyperCore(max_workers=1, ram_budget_bytes=0,
                            max_spill_bytes=100_000, storage_dir=storage) as recovered:
                 self.assertEqual(b"".join(recovered.iter_file("replace")), second.read_bytes())
+
+    def test_manifest_commit_failure_rolls_back_replacement(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first = root / "first.bin"
+            second = root / "second.bin"
+            first.write_bytes(b"committed-version")
+            second.write_bytes(b"uncommitted-version")
+            storage = root / "store"
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=100_000, storage_dir=storage) as core:
+                core.store_file("transaction", first, chunk_size=5)
+                with patch.object(core, "_write_manifest_unlocked",
+                                  side_effect=OSError("simulated manifest failure")):
+                    with self.assertRaisesRegex(OSError, "simulated manifest failure"):
+                        core.store_file("transaction", second, chunk_size=5)
+                self.assertEqual(b"".join(core.iter_file("transaction")), first.read_bytes())
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=100_000, storage_dir=storage) as recovered:
+                self.assertEqual(b"".join(recovered.iter_file("transaction")), first.read_bytes())
 
     def test_failed_replacement_preserves_previous_file(self):
         with tempfile.TemporaryDirectory() as tmp:
