@@ -5,6 +5,7 @@ on:
     paths:
       - "hypercore/**"
       - "services/local_runner/**"
+      - "notebooks/kaggle_silo_worker.ipynb"
       - ".github/workflows/hypercore-checks.yml"
   push:
     branches:
