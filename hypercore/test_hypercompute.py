@@ -47,6 +47,13 @@ class HyperComputeTests(unittest.TestCase):
             self.assertEqual(engine.submit(cpu_add, 4, 5, gpu_fn=gpu_add).result(timeout=5),
                              (9, "cuda:0"))
 
+    def test_gpu_callable_uses_device_with_largest_vram(self):
+        accelerator = Accelerator(True, "NVIDIA", "large GPU", 2, 80 * 1024**3, "CUDA", None, 1)
+        with patch("hypercore.hypercompute.detect_accelerator", return_value=accelerator):
+            engine = HyperCompute(self.core)
+            self.assertEqual(engine.submit(cpu_add, 4, 5, gpu_fn=gpu_add).result(timeout=5),
+                             (9, "cuda:1"))
+
     def test_status_disables_remote_and_paid_resources(self):
         report = self.engine.status()
         self.assertFalse(report["remote_backends_enabled"])
