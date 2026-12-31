@@ -11,6 +11,7 @@ from pathlib import Path
 from threading import RLock
 from collections import OrderedDict
 import hashlib
+import json
 import os
 import shutil
 import tempfile
@@ -70,10 +71,66 @@ class HyperCore:
         self._lock = RLock()
         self._ram: OrderedDict[str, bytes] = OrderedDict()
         self._spill: dict[str, tuple[Path, int]] = {}
-        self._files: dict[str, tuple[Path, int, int]] = {}
+        self._files: dict[str, tuple[Path, int, int, tuple[str, ...]]] = {}
+        self._manifest_path = self.storage_dir / "manifest.json"
+        self._load_manifest()
         self._ram_used = 0
         self._spill_used = 0
         self._closed = False
+
+    def _load_manifest(self) -> None:
+        """Recover committed chunked-file entries after a process restart."""
+        if not self._manifest_path.is_file():
+            return
+        try:
+            records = json.loads(self._manifest_path.read_text(encoding="utf-8"))
+            if not isinstance(records, dict):
+                raise ValueError("manifest root must be an object")
+            recovered = {}
+            used = 0
+            for key, record in records.items():
+                if not isinstance(key, str) or not isinstance(record, dict):
+                    continue
+                name = record.get("folder")
+                hashes = record.get("sha256")
+                packed = record.get("packed_bytes")
+                original = record.get("original_bytes")
+                if (not isinstance(name, str) or Path(name).name != name
+                        or not name.endswith(".chunks") or not isinstance(hashes, list)
+                        or not all(isinstance(item, str) and len(item) == 64 for item in hashes)
+                        or not isinstance(packed, int) or packed < 0
+                        or not isinstance(original, int) or original < 0):
+                    continue
+                folder = self.storage_dir / name
+                paths = sorted(folder.glob("*.z")) if folder.is_dir() else []
+                if len(paths) != len(hashes):
+                    continue
+                actual = sum(path.stat().st_size for path in paths)
+                if actual != packed or used + packed > self.max_spill_bytes:
+                    continue
+                recovered[key] = (folder, packed, original, tuple(hashes))
+                used += packed
+            self._files = recovered
+            self._spill_used = used
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            # A damaged manifest is preserved for diagnosis; no unverified data is loaded.
+            damaged = self._manifest_path.with_suffix(".corrupt")
+            if not damaged.exists():
+                self._manifest_path.replace(damaged)
+
+    def _write_manifest_unlocked(self) -> None:
+        records = {
+            key: {
+                "folder": folder.name,
+                "packed_bytes": packed,
+                "original_bytes": original,
+                "sha256": list(hashes),
+            }
+            for key, (folder, packed, original, hashes) in self._files.items()
+        }
+        temp = self._manifest_path.with_suffix(".tmp")
+        temp.write_text(json.dumps(records, sort_keys=True), encoding="utf-8")
+        temp.replace(self._manifest_path)
 
     def _ensure_open(self) -> None:
         if self._closed:
@@ -155,6 +212,7 @@ class HyperCore:
             temp_folder.mkdir(parents=True, exist_ok=False)
             packed_total = 0
             original_total = 0
+            checksums: list[str] = []
             try:
                 with source_path.open("rb") as stream:
                     index = 0
@@ -163,6 +221,7 @@ class HyperCore:
                         if not chunk:
                             break
                         packed = zlib.compress(chunk, level=3)
+                        checksums.append(hashlib.sha256(packed).hexdigest())
                         packed_total += len(packed)
                         original_total += len(chunk)
                         if packed_total > self.max_spill_bytes - self._spill_used:
@@ -175,8 +234,9 @@ class HyperCore:
             except Exception:
                 shutil.rmtree(temp_folder, ignore_errors=True)
                 raise
-            self._files[key] = (folder, packed_total, original_total)
+            self._files[key] = (folder, packed_total, original_total, tuple(checksums))
             self._spill_used += packed_total
+            self._write_manifest_unlocked()
             return original_total
 
     def iter_file(self, key: str) -> Iterator[bytes]:
@@ -186,10 +246,15 @@ class HyperCore:
             entry = self._files.get(key)
             if entry is None:
                 raise KeyError(key)
-            folder = entry[0]
+            folder, _, _, checksums = entry
             paths = sorted(folder.glob("*.z"))
-        for path in paths:
-            yield zlib.decompress(path.read_bytes())
+        if len(paths) != len(checksums):
+            raise OSError("HyperCore file tier is incomplete; chunk count mismatch")
+        for path, expected in zip(paths, checksums):
+            packed = path.read_bytes()
+            if hashlib.sha256(packed).hexdigest() != expected:
+                raise OSError(f"HyperCore file tier checksum mismatch: {path.name}")
+            yield zlib.decompress(packed)
 
     def delete(self, key: str) -> bool:
         with self._lock:
@@ -217,9 +282,11 @@ class HyperCore:
             self._spill_used -= file_entry[1]
             shutil.rmtree(file_entry[0], ignore_errors=True)
             removed = True
+        if removed and hasattr(self, "_manifest_path"):
+            self._write_manifest_unlocked()
         return removed
 
-    def close(self, *, delete_spill_files: bool = True) -> None:
+    def close(self, *, delete_spill_files: bool = False) -> None:
         with self._lock:
             if self._closed:
                 return
@@ -231,11 +298,12 @@ class HyperCore:
             with self._lock:
                 for path, _ in self._spill.values():
                     path.unlink(missing_ok=True)
-                for path, _, _ in self._files.values():
+                for path, _, _, _ in self._files.values():
                     shutil.rmtree(path, ignore_errors=True)
                 self._spill.clear()
                 self._files.clear()
                 self._spill_used = 0
+                self._write_manifest_unlocked()
 
     def __enter__(self) -> "HyperCore":
         self._ensure_open()
