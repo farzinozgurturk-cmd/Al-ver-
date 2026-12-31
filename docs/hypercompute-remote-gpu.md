@@ -31,3 +31,27 @@ This code is the client/protocol layer only. It does not allocate a cloud GPU.
 A live provider account, authorized credentials, a deployed worker and a
 successful GPU health check are still required. No paid resources are started
 by this change. Kaggle remains disabled and Railway remains paused.
+
+## Multi-GPU cluster design
+
+`hypercore.cluster.HyperComputeCluster` tracks health-checked GPU workers and
+plans data, tensor, or pipeline parallel jobs. The inventory reports aggregate
+VRAM as total capacity across devices. **It is not a unified memory pool**:
+tensor/pipeline workloads must use a distributed model-parallel framework,
+and multi-node tensor/pipeline plans require NCCL-capable workers.
+
+The intended scale-out topology is:
+
+`Al ver coordinator → worker registry/health checks → GPU worker nodes → SILO/Kronos task adapters → unified run artifacts`
+
+Data parallelism distributes independent workloads. Tensor parallelism splits
+model layers/tensors across GPUs; pipeline parallelism assigns model stages to
+different workers. Cross-provider networking, compatible CUDA/NCCL versions,
+high-bandwidth links, model sharding and checkpoint/recovery are required for
+real multi-node model execution. A cluster plan alone does not launch these
+processes or guarantee linear speedup.
+
+Target accelerators for evaluation include NVIDIA H100/H200/B200 and AMD
+MI300X/MI325X, subject to provider availability and software compatibility.
+Benchmark throughput, latency, memory use, cost per completed task and failure
+recovery against the Kaggle baseline before claiming any multiplier.
