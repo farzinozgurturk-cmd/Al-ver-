@@ -19,6 +19,10 @@ def wait_for_release(gate, value):
     return value
 
 
+def fail_task():
+    raise ValueError("expected test failure")
+
+
 class HyperCoreTests(unittest.TestCase):
     def test_resource_snapshot(self):
         snap = inspect_resources()
@@ -59,7 +63,17 @@ class HyperCoreTests(unittest.TestCase):
             self.assertEqual(first.result(timeout=2), "done")
             second = core.submit(sum, [1, 2, 3])
             self.assertEqual(second.result(timeout=2), 6)
-            self.assertEqual(core.resources()["pending_tasks"], 0)
+            metrics = core.resources()
+            self.assertEqual(metrics["pending_tasks"], 0)
+            self.assertEqual(metrics["tasks_completed"], 2)
+            self.assertEqual(metrics["queue_rejections"], 1)
+
+    def test_failed_task_is_counted(self):
+        with HyperCore(max_workers=1) as core:
+            future = core.submit(fail_task)
+            with self.assertRaisesRegex(ValueError, "expected test failure"):
+                future.result(timeout=2)
+            self.assertEqual(core.resources()["tasks_failed"], 1)
 
     def test_process_pool_cpu_task(self):
         with HyperCore(max_workers=1) as core:
