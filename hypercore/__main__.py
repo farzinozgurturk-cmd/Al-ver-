@@ -10,6 +10,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .runtime import HyperCore, inspect_resources
+from .hypercompute import HyperCompute, host_summary
 from .scheduling import recommend_worker_count
 
 
@@ -22,6 +23,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(prog="alver-hypercore")
     sub = parser.add_subparsers(dest="command", required=True)
     status = sub.add_parser("status", help="show local CPU, RAM and disk estimates")
+    sub.add_parser("hypercompute-status", help="show HyperCompute backend and accelerator capabilities")
     status.add_argument("--storage-dir", type=Path, default=None)
     bench = sub.add_parser("benchmark", help="run a bounded local CPU benchmark")
     bench.add_argument("--items", type=int, default=1_000_000)
@@ -33,6 +35,13 @@ def main() -> int:
     doctor = sub.add_parser("doctor", help="run safe local HyperCore self-checks")
     doctor.add_argument("--workers", type=int, default=min(os.cpu_count() or 1, 2))
     args = parser.parse_args()
+
+    if args.command == "hypercompute-status":
+        with HyperCompute() as compute:
+            report = compute.status()
+            report["host"] = host_summary()
+            print(json.dumps(report, indent=2))
+        return 0
 
     if args.command == "status":
         print(json.dumps(asdict(inspect_resources(args.storage_dir)), indent=2))

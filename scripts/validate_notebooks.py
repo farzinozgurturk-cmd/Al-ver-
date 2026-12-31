@@ -13,6 +13,15 @@ for path in NOTEBOOKS:
     notebook = json.loads(path.read_text(encoding="utf-8"))
     if notebook.get("nbformat") != 4 or not isinstance(notebook.get("cells"), list):
         raise SystemExit(str(path) + ": invalid notebook format")
+    all_source = "\n".join(
+        "".join(cell.get("source", [])) if isinstance(cell.get("source", []), list) else cell.get("source", "")
+        for cell in notebook["cells"]
+    )
+    if path.name == "kaggle_silo_worker.ipynb" and "Kaggle execution temporarily disabled" in all_source:
+        if any(cell.get("cell_type") == "code" for cell in notebook["cells"]):
+            raise SystemExit(str(path) + ": disabled Kaggle notebook must not contain executable cells")
+        print(str(path) + ": disabled as requested; no executable cells")
+        continue
     code_cells = [cell for cell in notebook["cells"] if cell.get("cell_type") == "code"]
     if len(code_cells) < 4:
         raise SystemExit(str(path) + ": missing runtime cells")
