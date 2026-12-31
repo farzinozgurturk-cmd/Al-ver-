@@ -131,6 +131,10 @@ class HyperCore:
             # Remove only unreferenced chunk directories after a valid manifest
             # has been read; a corrupt manifest is retained for diagnosis.
             referenced = {entry[0].name for entry in recovered.values()}
+            self._manifest_path.with_suffix(".tmp").unlink(missing_ok=True)
+            for orphan in self.storage_dir.glob("*.blob"):
+                if orphan.is_file() and not orphan.is_symlink():
+                    orphan.unlink(missing_ok=True)
             for orphan in self.storage_dir.glob("*.chunks.tmp"):
                 if orphan.is_dir() and not orphan.is_symlink():
                     shutil.rmtree(orphan, ignore_errors=True)
