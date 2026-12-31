@@ -1,0 +1,119 @@
+"""Al ver HyperCompute: capability-aware execution over existing HyperCore."""
+from __future__ import annotations
+
+from concurrent.futures import Future
+from dataclasses import asdict, dataclass
+from typing import Any, Callable
+import importlib.util
+import platform
+
+from .runtime import HyperCore
+
+
+@dataclass(frozen=True)
+class Accelerator:
+    available: bool
+    vendor: str | None = None
+    name: str | None = None
+    device_count: int = 0
+    memory_bytes: int | None = None
+    runtime: str | None = None
+    reason: str | None = None
+
+
+def detect_accelerator() -> Accelerator:
+    """Conservatively detect CUDA or supported ROCm through optional PyTorch."""
+    if importlib.util.find_spec("torch") is None:
+        return Accelerator(False, reason="PyTorch is not installed")
+    try:
+        import torch
+        if not torch.cuda.is_available():
+            return Accelerator(False, runtime="torch", reason="No compatible accelerator is available")
+        count = int(torch.cuda.device_count())
+        if count < 1:
+            return Accelerator(False, runtime="torch", reason="Accelerator runtime reported zero devices")
+        props = torch.cuda.get_device_properties(0)
+        runtime = "ROCm" if getattr(torch.version, "hip", None) else "CUDA"
+        return Accelerator(
+            True, "AMD" if runtime == "ROCm" else "NVIDIA", str(props.name), count,
+            int(getattr(props, "total_memory", 0)) or None, runtime, None,
+        )
+    except Exception as exc:
+        return Accelerator(False, runtime="torch", reason=f"Detection failed: {type(exc).__name__}")
+
+
+@dataclass(frozen=True)
+class ComputePlan:
+    backend: str
+    device: str
+    accelerator: Accelerator
+    gpu_required: bool
+    fallback_used: bool
+
+
+class HyperCompute:
+    """Capability-aware local execution controller backed by HyperCore.
+
+    A GPU function is supplied by the workload author and receives device='cuda:0'.
+    No cloud backend is registered; this controller cannot rent or activate one.
+    """
+
+    def __init__(self, core: HyperCore | None = None, *, allow_cpu_fallback: bool = True):
+        self.core = core or HyperCore()
+        self._owns_core = core is None
+        self.allow_cpu_fallback = bool(allow_cpu_fallback)
+        self.accelerator = detect_accelerator()
+
+    def status(self) -> dict[str, Any]:
+        return {
+            "engine": "Al ver HyperCompute",
+            "version": 1,
+            "backend": "local",
+            "remote_backends_enabled": False,
+            "paid_resources_enabled": False,
+            "cpu": self.core.resources(),
+            "accelerator": asdict(self.accelerator),
+            "policy": {"cpu_fallback": self.allow_cpu_fallback,
+                       "automatic_cloud_provisioning": False},
+        }
+
+    def plan(self, *, gpu_required: bool = False,
+             gpu_fn: Callable[..., Any] | None = None) -> ComputePlan:
+        has_gpu_impl = callable(gpu_fn)
+        usable_gpu = self.accelerator.available and has_gpu_impl
+        if gpu_required and not usable_gpu:
+            reason = self.accelerator.reason or "GPU callable was not supplied"
+            if self.accelerator.available and not has_gpu_impl:
+                reason = "GPU hardware exists but this task has no GPU implementation"
+            raise RuntimeError(f"GPU-required task cannot run: {reason}")
+        if usable_gpu:
+            return ComputePlan("local-gpu", "cuda:0", self.accelerator, gpu_required, False)
+        if not self.allow_cpu_fallback:
+            raise RuntimeError("No compatible GPU task path and CPU fallback is disabled")
+        return ComputePlan("local-cpu", "cpu", self.accelerator, gpu_required, False)
+
+    def submit(self, fn: Callable[..., Any], /, *args: Any,
+               gpu_fn: Callable[..., Any] | None = None, gpu_required: bool = False,
+               cpu_bound: bool = False, **kwargs: Any) -> Future:
+        """Submit local CPU work or a supplied GPU implementation."""
+        plan = self.plan(gpu_required=gpu_required, gpu_fn=gpu_fn)
+        if plan.backend == "local-gpu":
+            return self.core.submit(gpu_fn, *args, device=plan.device, **kwargs)
+        if cpu_bound:
+            return self.core.submit_cpu(fn, *args, **kwargs)
+        return self.core.submit(fn, *args, **kwargs)
+
+    def close(self) -> None:
+        if self._owns_core:
+            self.core.close()
+
+    def __enter__(self) -> "HyperCompute":
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, traceback: Any) -> None:
+        self.close()
+
+
+def host_summary() -> dict[str, Any]:
+    return {"system": platform.system(), "machine": platform.machine(),
+            "python": platform.python_version()}
