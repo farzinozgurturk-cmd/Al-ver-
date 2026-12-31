@@ -90,7 +90,7 @@ class HyperCompute:
             return ComputePlan("local-gpu", "cuda:0", self.accelerator, gpu_required, False)
         if not self.allow_cpu_fallback:
             raise RuntimeError("No compatible GPU task path and CPU fallback is disabled")
-        return ComputePlan("local-cpu", "cpu", self.accelerator, gpu_required, False)
+        return ComputePlan("local-cpu", "cpu", self.accelerator, gpu_required, has_gpu_impl)
 
     def submit(self, fn: Callable[..., Any], /, *args: Any,
                gpu_fn: Callable[..., Any] | None = None, gpu_required: bool = False,
