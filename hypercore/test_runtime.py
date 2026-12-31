@@ -62,7 +62,10 @@ class HyperCoreTests(unittest.TestCase):
             gate.set()
             self.assertEqual(first.result(timeout=2), "done")
             second = core.submit(sum, [1, 2, 3])
+            metrics_ready = Event()
+            second.add_done_callback(lambda _: metrics_ready.set())
             self.assertEqual(second.result(timeout=2), 6)
+            self.assertTrue(metrics_ready.wait(timeout=2))
             metrics = core.resources()
             self.assertEqual(metrics["pending_tasks"], 0)
             self.assertEqual(metrics["tasks_completed"], 2)
@@ -71,8 +74,11 @@ class HyperCoreTests(unittest.TestCase):
     def test_failed_task_is_counted(self):
         with HyperCore(max_workers=1) as core:
             future = core.submit(fail_task)
+            metrics_ready = Event()
+            future.add_done_callback(lambda _: metrics_ready.set())
             with self.assertRaisesRegex(ValueError, "expected test failure"):
                 future.result(timeout=2)
+            self.assertTrue(metrics_ready.wait(timeout=2))
             self.assertEqual(core.resources()["tasks_failed"], 1)
 
     def test_process_pool_cpu_task(self):
