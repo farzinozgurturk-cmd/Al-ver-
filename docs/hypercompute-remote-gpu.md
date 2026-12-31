@@ -72,3 +72,39 @@ probe performs an NCCL all-reduce and verifies the expected result. Do not
 open the master port to the public internet; use the provider's private
 network/firewall rules. This probe verifies communication only, not model
 parallelism or end-to-end SILO/Kronos performance.
+
+## Worker deployment
+
+The executable worker is `hypercore.worker`. It supports only two bounded
+tasks: `gpu_info` and `matrix_multiply` (maximum matrix dimension 2048).
+It rejects requests without a GPU, a bearer token, or an allow-listed task.
+It has a bounded queue and expires old completed job records.
+
+On a GPU host, install a PyTorch build compatible with its installed driver
+and CUDA/ROCm runtime. Then set secrets in the host's secret manager:
+
+- `ALVER_REMOTE_GPU_TOKEN`: random secret, at least 32 characters.
+- `ALVER_GPU_PROVIDER`: provider label for status reporting.
+- Optional `ALVER_GPU_WORKERS`: bounded worker thread count (default 1).
+
+Start the service with:
+
+```bash
+bash scripts/start_hypercompute_worker.sh
+```
+
+The worker binds to loopback by default. Put it behind a TLS reverse proxy
+with request-size limits, rate limiting and an IP/private-network allowlist.
+Do not expose port 8765 directly to the public internet. The worker's built-in
+HTTP listener is not an HTTPS server.
+
+On the Al ver coordinator, set `ALVER_REMOTE_GPU_ENABLED=true`,
+`ALVER_REMOTE_GPU_URL=https://your-private-worker-host` and the same token
+in its secret manager. HyperCompute will report the remote worker only after
+an authenticated live health check. Remote jobs are submitted explicitly
+through `HyperCompute.submit_remote()`; local execution remains the default.
+
+No token belongs in Git, a notebook, a public issue, or this chat. The worker
+must run on a host with a real attached GPU; this repository cannot allocate
+cloud hardware or approve provider billing. A provider account and deployment
+authorization are still required before remote status can become ready.
