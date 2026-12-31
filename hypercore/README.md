@@ -5,8 +5,8 @@ on the device. It cannot manufacture physical CPU cores, RAM chips, or storage.
 
 ## Implemented
 
-- Local CPU/RAM/free-disk telemetry.
-- Bounded thread scheduling for I/O-oriented work, with backpressure that rejects excess queued tasks instead of allowing unbounded queue growth.
+- Local CPU/RAM/free-disk telemetry plus task completion, failure, runtime and queue-rejection metrics.
+- Bounded thread scheduling for I/O-oriented work, with backpressure that rejects excess queued tasks instead of allowing unbounded queue growth. Queue pressure and task outcomes are exposed through `resources()`.
 - Opt-in process-pool execution for CPU-heavy, picklable functions.
 - Compressed RAM tier and bounded compressed disk spill.
 - Chunked compressed file storage and streaming reads for datasets larger than RAM.
