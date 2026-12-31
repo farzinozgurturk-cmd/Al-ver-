@@ -6,7 +6,7 @@ on the device. It cannot manufacture physical CPU cores, RAM chips, or storage.
 ## Implemented
 
 - Local CPU/RAM/free-disk telemetry.
-- Bounded thread scheduling for I/O-oriented work.
+- Bounded thread scheduling for I/O-oriented work, with backpressure that rejects excess queued tasks instead of allowing unbounded queue growth.
 - Opt-in process-pool execution for CPU-heavy, picklable functions.
 - Compressed RAM tier and bounded compressed disk spill.
 - Chunked compressed file storage and streaming reads for datasets larger than RAM.
@@ -55,8 +55,8 @@ The manifest is local and is not uploaded or synchronized.
 ## Next stages
 
 - Adaptive scheduling from measured workload and thermal signals.
-- Atomic manifest replacement and stronger recovery from interrupted writes.
-- Quota accounting and safe cleanup for orphaned temporary directories.
+- Resource-aware worker recommendations and workload profiling.
+- Thermal telemetry adapters where the operating system exposes reliable signals.
 - Native/vectorized compute backends where available.
 - A desktop control panel and benchmark suite on actual target devices.
 
