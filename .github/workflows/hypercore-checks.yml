@@ -1,0 +1,34 @@
+name: HyperCore checks
+
+on:
+  pull_request:
+    paths:
+      - "hypercore/**"
+      - ".github/workflows/hypercore-checks.yml"
+  push:
+    branches:
+      - "**"
+    paths:
+      - "hypercore/**"
+      - ".github/workflows/hypercore-checks.yml"
+
+concurrency:
+  group: hypercore-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Compile HyperCore modules
+        run: python -m compileall -q hypercore
+      - name: Run HyperCore unit tests
+        run: python -m unittest discover -s hypercore -p 'test_*.py' -v
