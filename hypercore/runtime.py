@@ -8,7 +8,7 @@ from __future__ import annotations
 from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from threading import RLock
+from threading import BoundedSemaphore, RLock
 from collections import OrderedDict
 import hashlib
 import json
@@ -51,6 +51,7 @@ class HyperCore:
         self,
         *,
         max_workers: int | None = None,
+        max_pending_tasks: int | None = None,
         ram_budget_bytes: int = 128 * 1024 * 1024,
         max_spill_bytes: int = 2 * 1024 * 1024 * 1024,
         storage_dir: str | Path | None = None,
@@ -64,6 +65,12 @@ class HyperCore:
         if workers < 1:
             raise ValueError("max_workers must be at least 1")
         self.max_workers = min(workers, detected)
+        pending_limit = self.max_workers * 4 if max_pending_tasks is None else max_pending_tasks
+        if pending_limit < 1:
+            raise ValueError("max_pending_tasks must be at least 1")
+        self.max_pending_tasks = pending_limit
+        self._task_slots = BoundedSemaphore(pending_limit)
+        self._pending_tasks = 0
         self.ram_budget_bytes = ram_budget_bytes
         self.max_spill_bytes = max_spill_bytes
         self._pool = ThreadPoolExecutor(max_workers=self.max_workers, thread_name_prefix="alver-io")
@@ -165,6 +172,8 @@ class HyperCore:
             snapshot = asdict(inspect_resources(self.storage_dir))
             snapshot.update({
                 "worker_limit": self.max_workers,
+                "max_pending_tasks": self.max_pending_tasks,
+                "pending_tasks": self._pending_tasks,
                 "ram_budget_bytes": self.ram_budget_bytes,
                 "ram_used_bytes": self._ram_used,
                 "spill_budget_bytes": self.max_spill_bytes,
@@ -175,10 +184,29 @@ class HyperCore:
             })
             return snapshot
 
+    def _submit_bounded(self, executor: Any, fn: Callable[..., Any],
+                        args: tuple[Any, ...], kwargs: dict[str, Any]) -> Future:
+        if not self._task_slots.acquire(blocking=False):
+            raise RuntimeError("HyperCore task queue is full")
+        self._pending_tasks += 1
+        try:
+            future = executor.submit(fn, *args, **kwargs)
+        except Exception:
+            self._pending_tasks -= 1
+            self._task_slots.release()
+            raise
+        future.add_done_callback(self._release_task_slot)
+        return future
+
+    def _release_task_slot(self, _: Future) -> None:
+        with self._lock:
+            self._pending_tasks -= 1
+            self._task_slots.release()
+
     def submit(self, fn: Callable[..., Any], /, *args: Any, **kwargs: Any) -> Future:
         with self._lock:
             self._ensure_open()
-            return self._pool.submit(fn, *args, **kwargs)
+            return self._submit_bounded(self._pool, fn, args, kwargs)
 
     def submit_cpu(self, fn: Callable[..., Any], /, *args: Any, **kwargs: Any) -> Future:
         """Run a picklable CPU-bound callable in a bounded local process pool."""
@@ -186,7 +214,7 @@ class HyperCore:
             self._ensure_open()
             if self._cpu_pool is None:
                 self._cpu_pool = ProcessPoolExecutor(max_workers=self.max_workers)
-            return self._cpu_pool.submit(fn, *args, **kwargs)
+            return self._submit_bounded(self._cpu_pool, fn, args, kwargs)
 
     def put(self, key: str, data: bytes) -> str:
         self._ensure_open()
