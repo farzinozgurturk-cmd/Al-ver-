@@ -13,7 +13,7 @@ for path in NOTEBOOKS:
     notebook = json.loads(path.read_text(encoding="utf-8"))
     if notebook.get("nbformat") != 4 or not isinstance(notebook.get("cells"), list):
         raise SystemExit(str(path) + ": invalid notebook format")
-    all_source = "\\n".join(
+    all_source = "\n".join(
         "".join(cell.get("source", [])) if isinstance(cell.get("source", []), list) else cell.get("source", "")
         for cell in notebook["cells"]
     )
