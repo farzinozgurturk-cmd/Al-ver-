@@ -80,10 +80,9 @@ class HyperCore:
 
     def _load_manifest(self) -> None:
         """Recover committed chunked-file entries after a process restart."""
-        if not self._manifest_path.is_file():
-            return
         try:
-            records = json.loads(self._manifest_path.read_text(encoding="utf-8"))
+            records = (json.loads(self._manifest_path.read_text(encoding="utf-8"))
+                       if self._manifest_path.is_file() else {})
             if not isinstance(records, dict):
                 raise ValueError("manifest root must be an object")
             recovered = {}
