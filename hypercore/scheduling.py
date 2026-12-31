@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from collections import deque
 from concurrent.futures import Future
-from typing import Any, Callable, Iterable, Iterator, TypeVar
+import time
+from typing import Callable, Iterable, Iterator, TypeVar
 
 from .runtime import HyperCore, ResourceSnapshot, inspect_resources
 
@@ -58,7 +59,16 @@ def bounded_map(
                 item = next(iterator)
             except StopIteration:
                 return
-            pending.append(submit(fn, item))
+            while True:
+                try:
+                    pending.append(submit(fn, item))
+                    break
+                except RuntimeError as exc:
+                    if "task queue is full" not in str(exc):
+                        raise
+                    # Future waiters can wake just before the completion callback
+                    # releases its bounded slot; retry briefly instead of failing.
+                    time.sleep(0.001)
 
     fill()
     try:
