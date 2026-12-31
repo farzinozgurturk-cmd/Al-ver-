@@ -27,6 +27,13 @@ Show local resources:
 python -m hypercore status
 ```
 
+Run the local self-check suite (RAM, disk spill, thread/process execution,
+and chunked storage restore):
+
+```sh
+python -m hypercore doctor
+```
+
 Run a bounded CPU benchmark. It checks the parallel result against a serial baseline and reports elapsed times and measured speedup (which may be below 1.0 when process overhead dominates):
 
 ```sh
