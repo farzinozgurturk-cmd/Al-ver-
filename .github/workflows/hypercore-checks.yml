@@ -4,12 +4,14 @@ on:
   pull_request:
     paths:
       - "hypercore/**"
+      - "services/local_runner/**"
       - ".github/workflows/hypercore-checks.yml"
   push:
     branches:
       - "**"
     paths:
       - "hypercore/**"
+      - "services/local_runner/**"
       - ".github/workflows/hypercore-checks.yml"
 
 concurrency:
@@ -28,7 +30,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Compile HyperCore modules
-        run: python -m compileall -q hypercore
+      - name: Compile HyperCompute and local research runner
+        run: python -m compileall -q hypercore services/local_runner
       - name: Run HyperCore unit tests
         run: python -m unittest discover -s hypercore -p 'test_*.py' -v
