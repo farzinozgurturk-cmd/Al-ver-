@@ -72,10 +72,10 @@ class HyperCore:
         self._ram: OrderedDict[str, bytes] = OrderedDict()
         self._spill: dict[str, tuple[Path, int]] = {}
         self._files: dict[str, tuple[Path, int, int, tuple[str, ...]]] = {}
-        self._manifest_path = self.storage_dir / "manifest.json"
-        self._load_manifest()
         self._ram_used = 0
         self._spill_used = 0
+        self._manifest_path = self.storage_dir / "manifest.json"
+        self._load_manifest()
         self._closed = False
 
     def _load_manifest(self) -> None:
@@ -97,13 +97,17 @@ class HyperCore:
                 original = record.get("original_bytes")
                 if (not isinstance(name, str) or Path(name).name != name
                         or not name.endswith(".chunks") or not isinstance(hashes, list)
-                        or not all(isinstance(item, str) and len(item) == 64 for item in hashes)
+                        or not all(isinstance(item, str) and len(item) == 64
+                                   and all(char in "0123456789abcdef" for char in item)
+                                   for item in hashes)
                         or not isinstance(packed, int) or packed < 0
                         or not isinstance(original, int) or original < 0):
                     continue
                 folder = self.storage_dir / name
-                paths = sorted(folder.glob("*.z")) if folder.is_dir() else []
-                if len(paths) != len(hashes):
+                if folder.is_symlink() or not folder.is_dir():
+                    continue
+                paths = [folder / f"{index:08d}.z" for index in range(len(hashes))]
+                if not all(path.is_file() and not path.is_symlink() for path in paths):
                     continue
                 actual = sum(path.stat().st_size for path in paths)
                 if actual != packed or used + packed > self.max_spill_bytes:
@@ -112,6 +116,15 @@ class HyperCore:
                 used += packed
             self._files = recovered
             self._spill_used = used
+            # Remove only unreferenced chunk directories after a valid manifest
+            # has been read; a corrupt manifest is retained for diagnosis.
+            referenced = {entry[0].name for entry in recovered.values()}
+            for orphan in self.storage_dir.glob("*.chunks.tmp"):
+                if orphan.is_dir() and not orphan.is_symlink():
+                    shutil.rmtree(orphan, ignore_errors=True)
+            for orphan in self.storage_dir.glob("*.chunks"):
+                if orphan.name not in referenced and orphan.is_dir() and not orphan.is_symlink():
+                    shutil.rmtree(orphan, ignore_errors=True)
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             # A damaged manifest is preserved for diagnosis; no unverified data is loaded.
             damaged = self._manifest_path.with_suffix(".corrupt")
@@ -129,8 +142,20 @@ class HyperCore:
             for key, (folder, packed, original, hashes) in self._files.items()
         }
         temp = self._manifest_path.with_suffix(".tmp")
-        temp.write_text(json.dumps(records, sort_keys=True), encoding="utf-8")
-        temp.replace(self._manifest_path)
+        with temp.open("w", encoding="utf-8") as stream:
+            stream.write(json.dumps(records, sort_keys=True, separators=(",", ":")))
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temp, self._manifest_path)
+        # Best-effort directory sync makes the rename durable on POSIX filesystems.
+        try:
+            descriptor = os.open(self.storage_dir, os.O_RDONLY)
+            try:
+                os.fsync(descriptor)
+            finally:
+                os.close(descriptor)
+        except OSError:
+            pass
 
     def _ensure_open(self) -> None:
         if self._closed:
@@ -247,14 +272,20 @@ class HyperCore:
             if entry is None:
                 raise KeyError(key)
             folder, _, _, checksums = entry
-            paths = sorted(folder.glob("*.z"))
-        if len(paths) != len(checksums):
+            paths = [folder / f"{index:08d}.z" for index in range(len(checksums))]
+            expected_total = entry[2]
+        if not all(path.is_file() and not path.is_symlink() for path in paths):
             raise OSError("HyperCore file tier is incomplete; chunk count mismatch")
+        total = 0
         for path, expected in zip(paths, checksums):
             packed = path.read_bytes()
             if hashlib.sha256(packed).hexdigest() != expected:
                 raise OSError(f"HyperCore file tier checksum mismatch: {path.name}")
-            yield zlib.decompress(packed)
+            chunk = zlib.decompress(packed)
+            total += len(chunk)
+            yield chunk
+        if total != expected_total:
+            raise OSError("HyperCore file tier original size mismatch")
 
     def delete(self, key: str) -> bool:
         with self._lock:
