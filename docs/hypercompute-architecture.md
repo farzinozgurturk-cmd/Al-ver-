@@ -89,3 +89,36 @@ A 100x gain may require substantially more physical GPU capacity or a more effic
 ## Current limitations
 
 This specification does not grant this ChatGPT session interactive Kaggle/Colab access and does not provision hardware. A real accelerator benchmark requires an accessible runtime with actual GPU resources.
+
+## High-performance GPU tier (new)
+
+HyperCompute should support a dedicated high-performance accelerator tier instead of being limited to the small GPU configurations commonly available in free notebook sessions.
+
+### GPU hardware targets
+
+- Build capability-based support for high-memory data-centre accelerators, including NVIDIA H100/H200 and newer Blackwell-class GPUs (such as B200), plus AMD Instinct MI300X/MI325X where the software stack supports them.
+- These are compatibility targets, not hardware currently owned, connected, reserved, or paid for by Al ver.
+- Prefer a single high-memory GPU when the model fits; use multiple GPUs only when measured throughput or memory capacity justifies the communication overhead.
+- Detect actual VRAM, compute capability, driver/runtime versions, interconnect (NVLink/NVSwitch or PCIe), and supported precision at startup. Never infer hardware from a provider's marketing label.
+
+### GPU execution optimizations
+
+- NVIDIA path: CUDA with PyTorch; use NCCL for multi-GPU collectives when available.
+- AMD path: ROCm/PyTorch where supported; keep it an optional adapter rather than assuming CUDA compatibility.
+- Use BF16/FP16 mixed precision when numerically validated; retain FP32 fallback for unsupported operations and accuracy-sensitive steps.
+- Add memory-aware batch sizing, gradient-free inference, pinned host memory, asynchronous data transfer, and reusable model/session caches.
+- For models that exceed one GPU's VRAM, support tested tensor parallelism or pipeline parallelism; select topology-aware placement and avoid multi-GPU splitting when communication makes it slower.
+- Quantization (for example 8-bit or 4-bit) is an optional inference path only after forecast-quality and numerical-regression tests.
+- Keep model loading, preprocessing, inference, and postprocessing timings separate so GPU acceleration targets the real bottleneck.
+
+### GPU backend selection and safety
+
+- Rank eligible devices by measured model throughput, usable VRAM, memory bandwidth, interconnect, runtime compatibility, availability, and total cost—not by GPU name alone.
+- Add an explicit gpu_required task capability and a clear CPU fallback policy. Tasks must fail clearly if GPU is mandatory and unavailable.
+- Never silently rent or activate a paid GPU. Free quota exhaustion must not trigger paid fallback.
+- Store provider credentials only in the provider's secret manager; never put tokens in repository files or logs.
+- Keep provider-specific adapters isolated so a future user-approved GPU source can be connected without changing SILO or the forecasting contract.
+
+### Validation gate
+
+Before promoting a GPU tier, run the same pinned model and dataset on the baseline and candidate hardware. Report warm-up and steady-state latency, throughput, peak VRAM, host RAM, power/cost if available, failure rate, and forecast-quality differences. A faster GPU is accepted only if end-to-end performance improves and prediction outputs remain within the defined numerical/quality tolerance. No 100x claim is permitted without a reproducible benchmark report.
