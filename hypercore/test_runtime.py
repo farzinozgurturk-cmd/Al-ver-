@@ -74,6 +74,49 @@ class HyperCoreTests(unittest.TestCase):
                 self.assertEqual(b"".join(recovered.iter_file("durable")), payload)
                 self.assertEqual(recovered.resources()["streamed_files"], 1)
 
+    def test_recovered_storage_counts_toward_spill_budget(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source.bin"
+            source.write_bytes(os.urandom(500))
+            storage = root / "store"
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=100_000, storage_dir=storage) as core:
+                core.store_file("persisted", source, chunk_size=100)
+                used = core.resources()["spill_used_bytes"]
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=used, storage_dir=storage) as recovered:
+                self.assertEqual(recovered.resources()["spill_used_bytes"], used)
+                with self.assertRaises(MemoryError):
+                    recovered.put("extra", b"x" * 1000)
+
+    def test_empty_file_survives_restart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "empty.bin"
+            source.write_bytes(b"")
+            storage = root / "store"
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=100, storage_dir=storage) as core:
+                self.assertEqual(core.store_file("empty", source), 0)
+            with HyperCore(max_workers=1, ram_budget_bytes=0,
+                           max_spill_bytes=100, storage_dir=storage) as recovered:
+                self.assertEqual(list(recovered.iter_file("empty")), [])
+
+    def test_recovery_cleans_orphan_chunk_directories(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            storage = Path(tmp) / "store"
+            storage.mkdir()
+            orphan = storage / "orphan.chunks"
+            orphan.mkdir()
+            (orphan / "00000000.z").write_bytes(b"orphan")
+            temp = storage / "unfinished.chunks.tmp"
+            temp.mkdir()
+            with HyperCore(max_workers=1, storage_dir=storage) as core:
+                self.assertFalse(orphan.exists())
+                self.assertFalse(temp.exists())
+                self.assertEqual(core.resources()["streamed_files"], 0)
+
     def test_chunk_corruption_is_detected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
