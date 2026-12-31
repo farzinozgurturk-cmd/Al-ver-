@@ -7,6 +7,7 @@ __all__ = [
     "HyperCore", "ResourceSnapshot", "inspect_resources",
     "bounded_map", "recommend_worker_count",
     "Accelerator", "ComputePlan", "HyperCompute", "detect_accelerator", "host_summary",
+    "enforce_compute_policy",
 ]
 
 from .policy import enforce_compute_policy
