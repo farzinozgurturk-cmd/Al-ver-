@@ -39,7 +39,8 @@ def main() -> int:
         return 0
 
     if args.command == "recommend":
-        if args.memory_per_worker_mib < 1 or args.reserve_memory_mib < 0:
+        if ((args.max_workers is not None and args.max_workers < 1)
+                or args.memory_per_worker_mib < 1 or args.reserve_memory_mib < 0):
             parser.error("memory limits must be positive (reserve may be zero)")
         resources = inspect_resources()
         workers = recommend_worker_count(
