@@ -1,8 +1,11 @@
 """Tests for HyperCompute planning and safe fallback behavior."""
+import os
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from hypercore.hypercompute import Accelerator, HyperCompute
+from hypercore.remote_gpu import RemoteGPUStatus
 from hypercore.runtime import HyperCore
 
 
@@ -54,9 +57,7 @@ class HyperComputeTests(unittest.TestCase):
             self.assertEqual(engine.submit(cpu_add, 4, 5, gpu_fn=gpu_add).result(timeout=5),
                              (9, "cuda:1"))
 
-
     def test_remote_worker_is_opt_in(self):
-        import os
         with patch.dict(os.environ, {}, clear=True):
             engine = HyperCompute(self.core)
             report = engine.status()
@@ -64,14 +65,10 @@ class HyperComputeTests(unittest.TestCase):
         self.assertFalse(report["remote_gpu"]["available"])
 
     def test_remote_worker_is_reported_only_after_live_health_check(self):
-        import os
-        from types import SimpleNamespace
-        fake = SimpleNamespace(
-            status=lambda: SimpleNamespace(
-                available=True, provider="test", accelerator="H100",
-                memory_bytes=80 * 1024**3, reason=None,
-            )
-        )
+        fake = SimpleNamespace(status=lambda: RemoteGPUStatus(
+            available=True, provider="test", accelerator="H100",
+            memory_bytes=80 * 1024**3, reason=None,
+        ))
         with patch.dict(os.environ, {"ALVER_REMOTE_GPU_ENABLED": "true"}, clear=True):
             with patch("hypercore.hypercompute.RemoteGPUClient", return_value=fake):
                 engine = HyperCompute(self.core)
