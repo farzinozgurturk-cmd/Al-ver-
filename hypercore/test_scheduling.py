@@ -7,6 +7,10 @@ from hypercore import HyperCore, ResourceSnapshot
 from hypercore.scheduling import bounded_map, recommend_worker_count
 
 
+def square(value):
+    return value * value
+
+
 class SchedulingTests(unittest.TestCase):
     def test_worker_recommendation_is_cpu_and_memory_bounded(self):
         snapshot = ResourceSnapshot(8, 3 * 1024 * 1024 * 1024, 10**12)
@@ -40,8 +44,6 @@ class SchedulingTests(unittest.TestCase):
             self.assertEqual(core.resources()["tasks_completed"], 20)
 
     def test_bounded_map_supports_cpu_processes(self):
-        def square(value):
-            return value * value
         with HyperCore(max_workers=2, max_pending_tasks=2) as core:
             self.assertEqual(list(bounded_map(
                 core, square, range(6), max_in_flight=2, cpu_bound=True
