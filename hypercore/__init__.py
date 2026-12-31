@@ -8,3 +8,5 @@ __all__ = [
     "bounded_map", "recommend_worker_count",
     "Accelerator", "ComputePlan", "HyperCompute", "detect_accelerator", "host_summary",
 ]
+
+from .policy import enforce_compute_policy
