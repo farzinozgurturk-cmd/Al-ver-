@@ -10,6 +10,9 @@ import requests
 from timeframe_adapter import to_silo_timeframes
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from hypercore import HyperCompute
+
 KRONOS_DIR = Path(os.environ.get("KRONOS_SOURCE_DIR", "/tmp/Al-ver-Kronos"))
 KRONOS_COMMIT = "67b630e67f6a18c9e9be918d9b4337c960db1e9a"
 MODEL_ID = "NeoQuasar/Kronos-small"
@@ -98,8 +101,12 @@ def main():
     if market_type not in ("spot", "perpetual"): raise ValueError("ALVER_MARKET_TYPE must be spot or perpetual")
     if interval not in INTERVAL_MS: raise ValueError("ALVER_INTERVAL must be 5m, 1h or 4h")
     if not symbol.isalnum(): raise ValueError("ALVER_SYMBOL must be a Binance symbol such as BTCUSDT")
-    print(f"Fetching Binance {market_type} candles for {symbol}...")
-    raw_frames = {tf: get_candles(symbol, tf, market_type) for tf in ("5m","1h","4h")}
+    print(f"Fetching Binance {market_type} candles for {symbol} through HyperCompute...")
+    with HyperCompute() as compute:
+        jobs = {tf: compute.submit(get_candles, symbol, tf, market_type)
+                for tf in ("5m", "1h", "4h")}
+        raw_frames = {tf: jobs[tf].result() for tf in ("5m", "1h", "4h")}
+        hypercompute_status = compute.status()
     frames = to_silo_timeframes(raw_frames)
     history = raw_frames[interval]
     print("Attempting optional local Kronos forecast...")
@@ -141,7 +148,8 @@ def main():
                  "kronosModelRevision":kforecast.get("modelVersion") if kforecast else None,
                  "kronosTokenizerRevision":kforecast.get("tokenizerRevision") if kforecast else None,
                  "device":device,"cvdSource":"Binance public aggregate trades",
-                 "dataFetchedAt":datetime.now(timezone.utc).isoformat()}}
+                 "dataFetchedAt":datetime.now(timezone.utc).isoformat(),
+                 "hypercompute":hypercompute_status}}
     cmd = ["npx", "--yes", "tsx", str(ROOT / "scripts/silo_local_runner.ts")]
     result = subprocess.run(cmd, input=json.dumps(payload), text=True, capture_output=True, cwd=ROOT)
     if result.returncode:
