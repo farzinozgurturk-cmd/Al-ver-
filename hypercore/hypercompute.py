@@ -1,4 +1,4 @@
-"""Al ver HyperCompute: capability-aware local and remote GPU execution."""
+"""Al ver HyperCompute: capability-aware local, remote and clustered GPU execution."""
 from __future__ import annotations
 
 from concurrent.futures import Future
@@ -10,6 +10,7 @@ import platform
 
 from .runtime import HyperCore
 from .remote_gpu import RemoteGPUClient, RemoteGPUError
+from .cluster import GPUWorker, HyperComputeCluster
 
 
 @dataclass(frozen=True)
@@ -58,13 +59,14 @@ class ComputePlan:
 
 
 class HyperCompute:
-    """Local HyperCore scheduler plus explicitly enabled remote GPU worker."""
+    """Local HyperCore scheduler plus verified cluster and opt-in remote worker."""
 
     def __init__(self, core: HyperCore | None = None, *, allow_cpu_fallback: bool = True):
         self.core = core or HyperCore()
         self._owns_core = core is None
         self.allow_cpu_fallback = bool(allow_cpu_fallback)
         self.accelerator = detect_accelerator()
+        self.cluster = HyperComputeCluster()
         self._remote_client: RemoteGPUClient | None = None
         self._remote_error: str | None = None
         if os.getenv("ALVER_REMOTE_GPU_ENABLED", "").lower() == "true":
@@ -72,6 +74,19 @@ class HyperCompute:
                 self._remote_client = RemoteGPUClient()
             except RemoteGPUError as exc:
                 self._remote_error = str(exc)
+
+    def register_gpu_worker(self, worker: GPUWorker) -> None:
+        """Register a worker only after the caller has verified its health."""
+        if not worker.ready:
+            raise ValueError("only health-checked ready GPU workers may be registered")
+        self.cluster.register(worker)
+
+    def cluster_status(self) -> dict[str, Any]:
+        return self.cluster.inventory()
+
+    def plan_cluster(self, *, min_gpus: int = 1,
+                     parallelism: str = "data") -> dict[str, Any]:
+        return asdict(self.cluster.plan(min_gpus=min_gpus, parallelism=parallelism))
 
     def remote_status(self) -> dict[str, Any]:
         """Only a successful authenticated health check counts as available."""
@@ -106,6 +121,7 @@ class HyperCompute:
             "backend": "local",
             "remote_backends_enabled": bool(remote.get("configured")),
             "remote_gpu": remote,
+            "gpu_cluster": self.cluster.inventory(),
             "paid_resources_enabled": False,
             "cpu": self.core.resources(),
             "accelerator": asdict(self.accelerator),
