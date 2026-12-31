@@ -46,7 +46,10 @@ with HyperCore(ram_budget_bytes=64 * 1024 * 1024,
 ```
 
 For large files, use `store_file(key, path, chunk_size=...)` and consume
-`iter_file(key)` incrementally instead of loading the entire dataset into RAM.
+`iter_file(key)` incrementally instead of loading the entire dataset into RAM. Use
+`restore_file(key, destination)` to reconstruct a file atomically; it streams to a
+temporary file, verifies every chunk, and leaves an existing destination intact
+if validation fails.
 Chunked files are indexed in a local `manifest.json` and recovered on the next
 runtime start. New versions use unique chunk directories; the manifest is committed
 before the previous version is deleted, so interrupted replacements retain the
