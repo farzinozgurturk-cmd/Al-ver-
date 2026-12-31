@@ -129,6 +129,20 @@ class HyperCoreTests(unittest.TestCase):
                 with self.assertRaises(MemoryError):
                     recovered.put("extra", b"x" * 1000)
 
+    def test_corrupt_manifest_is_quarantined_without_deleting_data(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            storage = Path(tmp) / "store"
+            storage.mkdir()
+            manifest = storage / "manifest.json"
+            manifest.write_text("{broken", encoding="utf-8")
+            preserved = storage / "unverified.chunks"
+            preserved.mkdir()
+            (preserved / "00000000.z").write_bytes(b"keep-for-diagnosis")
+            with HyperCore(max_workers=1, storage_dir=storage) as core:
+                self.assertEqual(core.resources()["streamed_files"], 0)
+                self.assertTrue((storage / "manifest.corrupt").is_file())
+                self.assertTrue(preserved.is_dir())
+
     def test_empty_file_survives_restart(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
