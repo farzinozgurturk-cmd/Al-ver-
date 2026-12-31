@@ -5,7 +5,7 @@
 - **Kaggle:** temporarily disabled; no notebook, worker, or runtime should be used.
 - **Google Colab:** inactive fallback, not part of normal execution.
 
-**Railway remains paused.** No hosted GPU, paid plan, cloud service, or automatic provisioning is enabled.
+**Railway remains paused.** No paid GPU, cloud service, or automatic provisioning is enabled. The remote-GPU worker is implemented but remains opt-in and requires a separately provisioned GPU host.
 
 ## Current SILO pipeline status
 
@@ -30,9 +30,18 @@ Kronos is an optional advisory component. If its source download, model loading,
 - **Toobit USDT-M Futures connector:** Toobit is the sole active exchange target. Signed read-only balance, positions, and leverage/mode queries are implemented in `services/local_runner/toobit_futures.py`. Store credentials in local environment variables or a supported secret store. Live order placement is hard-disabled in this release. KuCoin network access is hard-disabled.
 - **Three-candle forecast:** the v1.10 timeframe module and tests are present in `src/trading/forecast-timeframes.ts`; the forecast remains advisory, not a probability or guaranteed price path.
 
-## Verification boundary
+## HyperCompute multi-GPU and remote worker
 
-GitHub Actions has passed the HyperCore/HyperCompute, Al ver v1.9 and SILO API/local-runtime checks for the current PR head. These are repository CI checks only. A GPU-equipped host, live Binance fetch and full Kronos inference have not yet been verified on the user's machine.
+HyperCompute now includes:
+- a multi-worker GPU cluster planner with data, tensor and pipeline parallel plans;
+- PyTorch distributed/NCCL initialization and an all-reduce connectivity probe;
+- an authenticated HTTPS remote-worker client, explicitly enabled by environment configuration;
+- a bounded worker server with GPU health checks and allow-listed gpu_info and matrix_multiply tasks;
+- worker startup and deployment instructions in docs/hypercompute-remote-gpu.md.
+
+The worker binds to loopback by default and must sit behind a private TLS reverse proxy. The coordinator reports remote GPU availability only after a live authenticated health check. Local execution remains the default. Aggregate VRAM is capacity accounting, not pooled memory; real model parallelism requires compatible GPU nodes, networking, CUDA/ROCm and NCCL.
+
+**Verification boundary:** code and tests have been committed, but GitHub Actions has not yet returned a run for the newest commits. No cloud GPU has been allocated or connected, and distributed execution has not yet been run on real multi-GPU hosts. Do not treat the worker as online until its health check succeeds. Provider credentials and any billing approval remain external prerequisites.
 
 
 ## Portfolio, Risk Control and Paper Trading
