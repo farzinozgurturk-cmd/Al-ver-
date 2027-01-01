@@ -43,6 +43,12 @@ class JobStore:
             self._pool.submit(self._run, job.job_id)
 
     def submit(self, task: str, inputs: dict[str, Any]) -> str:
+        active = (
+            len(self._queue.list_jobs(JobState.QUEUED))
+            + len(self._queue.list_jobs(JobState.RUNNING))
+        )
+        if active >= MAX_JOBS:
+            raise WorkerError("worker queue is full")
         job = self._queue.enqueue(task, inputs)
         if job.state == JobState.QUEUED:
             self._pool.submit(self._run, job.job_id)
