@@ -1,39 +1,37 @@
 # Al ver Cloud Compute Platform — control-plane foundation
 
-**Status:** implementation foundation added; no cloud GPU is currently allocated.
+**Status:** software control-plane components are being implemented; no cloud GPU is currently allocated.
 
 ## Product direction
 
-Al ver is being developed as its own compute control plane, not as a thin wrapper around Kaggle, Lightning AI, or Hugging Face. The design combines the useful public product patterns observed in those systems:
+Al ver is being developed as its own compute control plane, not as a thin wrapper around Kaggle, Lightning AI, or Hugging Face. The implementation uses public product patterns: persistent workspaces and environment snapshots; on-demand GPU leases and release-on-idle; reproducible notebook/job execution. Al ver adds provider-neutral scheduling, explicit budget gates, authenticated workers, checkpoint/retry orchestration, multi-provider inventory, and a single HyperCompute API.
 
-- Persistent workspaces and environment snapshots (Lightning AI Studio pattern).
-- On-demand GPU leases, fair queues, and release-on-idle (Hugging Face ZeroGPU pattern).
-- Notebook/job execution and reproducible runtime images (Kaggle pattern).
-- Al ver-specific additions: provider-neutral scheduling, explicit budget gates, authenticated workers, checkpoint/retry orchestration, multi-provider inventory, and a single HyperCompute API.
+This is an independent implementation, not a copy of proprietary source code or private internals.
 
-This is an independent implementation. It does not copy proprietary source code or private internals.
+## Implemented
 
-## Implemented in this change
+- `hypercore/cloud_control_plane.py`: provider contract, GPU offer filtering, free-first scheduling, explicit paid-resource policy, lease lifecycle, health gate, and termination.
+- `hypercore/test_cloud_control_plane.py`: no-fabricated-capacity, free-only, paid-budget, health-gate, and teardown tests.
+- `hypercore/job_queue.py`: transactional SQLite job journal with idempotent submission, worker claims, retry limits, queued cancellation, result recording, and checkpoint references.
+- `hypercore/test_job_queue.py`: tests for idempotency, worker ownership, retries, checkpoint/result persistence, cancellation, and restart persistence.
+- Existing `hypercore/worker.py`, `remote_gpu.py`, `cluster.py`, and `distributed.py`: worker, authenticated transport, cluster inventory/planner, and distributed-runtime foundations.
 
-- `hypercore/cloud_control_plane.py`: provider-neutral provider contract, GPU offer filtering, free-first scheduling, explicit paid-resource policy, GPU lease state machine, health gate, and termination.
-- `hypercore/test_cloud_control_plane.py`: tests for no fabricated capacity, free-only default, paid budget gating, health-gated readiness, and teardown.
-- The existing `hypercore/worker.py`, `remote_gpu.py`, `cluster.py`, and `distributed.py` remain the worker, authenticated transport, cluster inventory/planner, and distributed-runtime foundations.
+## Remaining for a hosted cloud service
 
-## Required next components
+1. Concrete provider adapters using official APIs and an authorized provider account.
+2. Persistent object storage for checkpoint bytes and workspace files.
+3. Authenticated control API and multi-tenant identity/permissions.
+4. Container image builder and reproducible workspace snapshots.
+5. GPU scheduler with fair queueing, quotas, preemption, idle shutdown, and budget alarms.
+6. Dashboard for jobs, workers, storage, usage, and audit history.
+7. Real multi-node NCCL tests and workload benchmarks.
+8. Deployment to an actual hosting/provider environment.
 
-1. Concrete provider adapters using official APIs and the user's authorized account connection.
-2. Persistent object storage and checkpoint manifests.
-3. Job queue with durable state, retry policy, cancellation, and idempotency.
-4. Workspace/container image builder and reproducible environment snapshots.
-5. GPU scheduler with queue fairness, quotas, preemption, idle shutdown, and budget alarms.
-6. Control API and dashboard for jobs, workers, storage, usage, and audit history.
-7. Real multi-node NCCL test suite and workload benchmarks.
+## Execution and cost boundary
 
-## Critical execution boundary
+The control plane cannot manufacture GPU hardware. A provider adapter must obtain an actual GPU allocation from a data-center operator. No fake provider or simulated hardware is advertised as real. Paid offers are excluded by default through `allow_paid=False` and `max_hourly_cost=0`; no paid provisioning or service activation is authorized.
 
-The control plane cannot manufacture GPU hardware. A provider adapter must obtain an actual GPU allocation from a data-center operator. This branch intentionally includes no fake provider, simulated hardware advertised as real, cloud credentials, paid provisioning, or deployment action.
-
-By default, paid offers are excluded twice: `allow_paid=False` on the control plane and `max_hourly_cost=0` on a request. A concrete provider connection is still required before a lease can exist.
+The SQLite queue is a durable local control-plane component, not yet a hosted multi-tenant service. A cloud deployment still requires a persistent database/volume, authenticated API, concrete provider adapter, and real worker endpoint.
 
 ## Acceptance criteria for a real GPU release
 
