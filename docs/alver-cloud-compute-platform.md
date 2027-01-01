@@ -12,9 +12,10 @@ This is an independent implementation, not a copy of proprietary source code or 
 
 - `hypercore/cloud_control_plane.py`: provider contract, GPU offer filtering, free-first scheduling, explicit paid-resource policy, lease lifecycle, health gate, and termination.
 - `hypercore/test_cloud_control_plane.py`: no-fabricated-capacity, free-only, paid-budget, health-gate, and teardown tests.
-- `hypercore/job_queue.py`: transactional SQLite job journal with idempotent submission, worker claims, retry limits, queued cancellation, result recording, and checkpoint references.
+- `hypercore/job_queue.py`: transactional SQLite job journal with idempotent submission, worker-specific claims, retry limits, queued cancellation, result recording, checkpoint references, and stale-worker recovery.
 - `hypercore/test_job_queue.py`: tests for idempotency, worker ownership, retries, checkpoint/result persistence, cancellation, and restart persistence.
-- Existing `hypercore/worker.py`, `remote_gpu.py`, `cluster.py`, and `distributed.py`: worker, authenticated transport, cluster inventory/planner, and distributed-runtime foundations.
+- `hypercore/worker.py` now executes allow-listed GPU tasks through the durable queue, resumes queued jobs on restart, retries failures, enforces a bounded queue, and only reclaims jobs after their worker lease is stale.
+- Existing `hypercore/remote_gpu.py`, `cluster.py`, and `distributed.py`: authenticated transport, cluster inventory/planner, and distributed-runtime foundations.
 
 ## Remaining for a hosted cloud service
 
