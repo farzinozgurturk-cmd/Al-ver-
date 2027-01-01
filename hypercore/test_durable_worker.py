@@ -43,7 +43,9 @@ class DurableWorkerTests(unittest.TestCase):
         queue = DurableJobQueue(self.db)
         job = queue.enqueue("benchmark", {}, max_attempts=2)
         queue.claim("worker-before-crash", job.job_id)
-        result = queue.recover_interrupted()
+        import time
+        time.sleep(0.02)
+        result = queue.recover_interrupted(stale_after_seconds=0.01)
         self.assertEqual(result, {"requeued": 1, "failed": 0})
         self.assertEqual(queue.get(job.job_id).state, JobState.QUEUED)
         queue.close()
