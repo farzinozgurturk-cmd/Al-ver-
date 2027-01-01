@@ -123,17 +123,23 @@ class DurableJobQueue:
                 self._db.execute("ROLLBACK")
                 raise
 
-    def claim(self, worker_id: str) -> CloudJob | None:
+    def claim(self, worker_id: str, job_id: str | None = None) -> CloudJob | None:
         if not worker_id or not worker_id.strip():
             raise ValueError("worker_id is required")
         with self._lock:
             self._db.execute("BEGIN IMMEDIATE")
             try:
-                row = self._db.execute(
-                    "SELECT * FROM cloud_jobs WHERE state=? "
-                    "ORDER BY created_at, job_id LIMIT 1",
-                    (JobState.QUEUED.value,),
-                ).fetchone()
+                if job_id is None:
+                    row = self._db.execute(
+                        "SELECT * FROM cloud_jobs WHERE state=? "
+                        "ORDER BY created_at, job_id LIMIT 1",
+                        (JobState.QUEUED.value,),
+                    ).fetchone()
+                else:
+                    row = self._db.execute(
+                        "SELECT * FROM cloud_jobs WHERE state=? AND job_id=?",
+                        (JobState.QUEUED.value, job_id),
+                    ).fetchone()
                 if row is None:
                     self._db.execute("COMMIT")
                     return None
@@ -152,6 +158,39 @@ class DurableJobQueue:
             except Exception:
                 self._db.execute("ROLLBACK")
                 raise
+
+    def recover_interrupted(self) -> dict[str, int]:
+        """Requeue interrupted jobs within retry budget after worker restart."""
+        recovered = failed = 0
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                rows = self._db.execute(
+                    "SELECT job_id, attempts, max_attempts FROM cloud_jobs WHERE state=?",
+                    (JobState.RUNNING.value,),
+                ).fetchall()
+                for row in rows:
+                    if row["attempts"] < row["max_attempts"]:
+                        self._db.execute(
+                            "UPDATE cloud_jobs SET state=?, worker_id=NULL, "
+                            "error=?, updated_at=? WHERE job_id=?",
+                            (JobState.QUEUED.value, "recovered after worker restart",
+                             time.time(), row["job_id"]),
+                        )
+                        recovered += 1
+                    else:
+                        self._db.execute(
+                            "UPDATE cloud_jobs SET state=?, worker_id=NULL, "
+                            "error=?, updated_at=? WHERE job_id=?",
+                            (JobState.FAILED.value, "retry budget exhausted before restart",
+                             time.time(), row["job_id"]),
+                        )
+                        failed += 1
+                self._db.execute("COMMIT")
+            except Exception:
+                self._db.execute("ROLLBACK")
+                raise
+        return {"requeued": recovered, "failed": failed}
 
     def checkpoint(self, job_id: str, worker_id: str, checkpoint_ref: str) -> CloudJob:
         if not checkpoint_ref or not checkpoint_ref.strip():
