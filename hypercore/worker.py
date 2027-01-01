@@ -16,6 +16,8 @@ import uuid
 from typing import Any
 from urllib.parse import urlparse
 
+from .job_queue import DurableJobQueue, JobState
+
 
 MAX_BODY_BYTES = 64 * 1024
 MAX_JOBS = 32
@@ -28,53 +30,71 @@ class WorkerError(RuntimeError):
 
 
 class JobStore:
-    def __init__(self, workers: int = 1):
+    """Persistent job execution facade over the transactional cloud job journal."""
+
+    def __init__(self, workers: int = 1, database: str | None = None):
         self._pool = ThreadPoolExecutor(max_workers=max(1, min(workers, 8)))
-        self._lock = threading.RLock()
-        self._jobs: dict[str, dict[str, Any]] = {}
+        self._worker_id = "worker-" + uuid.uuid4().hex
+        self._queue = DurableJobQueue(
+            database or os.environ.get("ALVER_GPU_JOB_DB", "alver-cloud-jobs.sqlite3")
+        )
+        self._queue.recover_interrupted()
+        for job in self._queue.list_jobs(JobState.QUEUED):
+            self._pool.submit(self._run, job.job_id)
 
     def submit(self, task: str, inputs: dict[str, Any]) -> str:
-        with self._lock:
-            self._prune()
-            active = sum(j["status"] in {"queued", "running"} for j in self._jobs.values())
-            if active >= MAX_JOBS:
-                raise WorkerError("worker queue is full")
-            job_id = uuid.uuid4().hex
-            self._jobs[job_id] = {
-                "job_id": job_id, "task": task, "status": "queued",
-                "created_at": time.time(),
-            }
-        self._pool.submit(self._run, job_id, task, inputs)
-        return job_id
+        active = (
+            len(self._queue.list_jobs(JobState.QUEUED))
+            + len(self._queue.list_jobs(JobState.RUNNING))
+        )
+        if active >= MAX_JOBS:
+            raise WorkerError("worker queue is full")
+        job = self._queue.enqueue(task, inputs)
+        if job.state == JobState.QUEUED:
+            self._pool.submit(self._run, job.job_id)
+        return job.job_id
 
-    def _run(self, job_id: str, task: str, inputs: dict[str, Any]) -> None:
-        with self._lock:
-            self._jobs[job_id]["status"] = "running"
+    def _run(self, job_id: str) -> None:
+        job = self._queue.claim(self._worker_id, job_id)
+        if job is None:
+            return
         try:
-            result = execute_task(task, inputs)
-            with self._lock:
-                self._jobs[job_id].update(status="completed", result=result)
+            result = execute_task(job.task, job.payload)
+            self._queue.complete(job_id, self._worker_id, result)
         except Exception as exc:
-            with self._lock:
-                self._jobs[job_id].update(
-                    status="failed",
-                    error=f"{type(exc).__name__}: {str(exc)[:500]}",
-                )
+            failed = self._queue.fail(
+                job_id, self._worker_id,
+                f"{type(exc).__name__}: {str(exc)[:500]}",
+            )
+            if failed.state == JobState.QUEUED:
+                self._pool.submit(self._run, job_id)
 
     def get(self, job_id: str) -> dict[str, Any] | None:
-        with self._lock:
-            item = self._jobs.get(job_id)
-            return dict(item) if item else None
-
-    def _prune(self) -> None:
-        cutoff = time.time() - JOB_TTL_SECONDS
-        for key in list(self._jobs):
-            item = self._jobs[key]
-            if item["status"] not in {"queued", "running"} and item["created_at"] < cutoff:
-                del self._jobs[key]
+        try:
+            job = self._queue.get(job_id)
+        except Exception:
+            return None
+        status = {
+            JobState.QUEUED: "queued",
+            JobState.RUNNING: "running",
+            JobState.SUCCEEDED: "completed",
+            JobState.FAILED: "failed",
+            JobState.CANCELLED: "cancelled",
+        }[job.state]
+        item: dict[str, Any] = {
+            "job_id": job.job_id, "task": job.task, "status": status,
+            "attempts": job.attempts, "checkpoint_ref": job.checkpoint_ref,
+            "created_at": job.created_at, "updated_at": job.updated_at,
+        }
+        if job.result is not None:
+            item["result"] = job.result
+        if job.error:
+            item["error"] = job.error
+        return item
 
     def close(self) -> None:
         self._pool.shutdown(wait=False, cancel_futures=True)
+        self._queue.close()
 
 
 def gpu_status() -> dict[str, Any]:
