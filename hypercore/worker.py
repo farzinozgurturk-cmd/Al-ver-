@@ -56,10 +56,12 @@ class JobStore:
             result = execute_task(job.task, job.payload)
             self._queue.complete(job_id, self._worker_id, result)
         except Exception as exc:
-            self._queue.fail(
+            failed = self._queue.fail(
                 job_id, self._worker_id,
                 f"{type(exc).__name__}: {str(exc)[:500]}",
             )
+            if failed.state == JobState.QUEUED:
+                self._pool.submit(self._run, job_id)
 
     def get(self, job_id: str) -> dict[str, Any] | None:
         try:
