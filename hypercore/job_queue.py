@@ -159,15 +159,19 @@ class DurableJobQueue:
                 self._db.execute("ROLLBACK")
                 raise
 
-    def recover_interrupted(self) -> dict[str, int]:
-        """Requeue interrupted jobs within retry budget after worker restart."""
+    def recover_interrupted(self, stale_after_seconds: float = 300) -> dict[str, int]:
+        """Requeue only jobs whose worker lease is stale, avoiding live-worker theft."""
+        if stale_after_seconds < 0:
+            raise ValueError("stale_after_seconds cannot be negative")
         recovered = failed = 0
+        cutoff = time.time() - stale_after_seconds
         with self._lock:
             self._db.execute("BEGIN IMMEDIATE")
             try:
                 rows = self._db.execute(
-                    "SELECT job_id, attempts, max_attempts FROM cloud_jobs WHERE state=?",
-                    (JobState.RUNNING.value,),
+                    "SELECT job_id, attempts, max_attempts FROM cloud_jobs "
+                    "WHERE state=? AND updated_at < ?",
+                    (JobState.RUNNING.value, cutoff),
                 ).fetchall()
                 for row in rows:
                     if row["attempts"] < row["max_attempts"]:
